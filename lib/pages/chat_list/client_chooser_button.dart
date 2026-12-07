@@ -81,67 +81,60 @@ class ClientChooserButton extends StatelessWidget {
         ),
       ),
       const PopupMenuDivider(),
-      for (final bundle in bundles) ...[
-        if (matrix.accountBundles[bundle]!.length != 1 ||
-            matrix.accountBundles[bundle]!.single!.userID != bundle)
-          PopupMenuItem(
-            value: null,
-            child: Column(
-              crossAxisAlignment: .start,
-              mainAxisSize: .min,
-              children: [
-                Text(
-                  bundle!,
-                  style: TextStyle(
-                    color: Theme.of(context).textTheme.titleMedium!.color,
-                    fontSize: 14,
+      if (matrix.widget.clients.where((c) => c.isLogged()).length > 1)
+        for (final bundle in bundles) ...[
+          if (matrix.accountBundles[bundle]!.length != 1 ||
+              matrix.accountBundles[bundle]!.single!.userID != bundle)
+            PopupMenuItem(
+              value: null,
+              child: Column(
+                crossAxisAlignment: .start,
+                mainAxisSize: .min,
+                children: [
+                  Text(
+                    bundle!,
+                    style: TextStyle(
+                      color: Theme.of(context).textTheme.titleMedium!.color,
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-                const Divider(height: 1),
-              ],
-            ),
-          ),
-        ...matrix.accountBundles[bundle]!
-            .whereType<Client>()
-            .where((client) => client.isLogged())
-            .map(
-              (client) => PopupMenuItem(
-                value: client,
-                child: FutureBuilder<Profile?>(
-                  future: client.fetchOwnProfile(),
-                  builder: (context, snapshot) {
-                    final displayname =
-                        snapshot.data?.displayName ?? client.userID!.localpart!;
-                    return Row(
-                      key: ValueKey('switch_account_$displayname'),
-                      children: [
-                        Avatar(
-                          mxContent: snapshot.data?.avatarUrl,
-                          name: displayname,
-                          size: 32,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            displayname,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => controller.editBundlesForAccount(
-                            client.userID,
-                            bundle,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                  const Divider(height: 1),
+                ],
               ),
             ),
-      ],
+          ...matrix.accountBundles[bundle]!
+              .whereType<Client>()
+              .where((client) => client.isLogged())
+              .map(
+                (client) => PopupMenuItem<Object>(
+                  value: (client, bundle),
+                  child: FutureBuilder<Profile?>(
+                    future: client.fetchOwnProfile(),
+                    builder: (context, snapshot) {
+                      final displayname =
+                          snapshot.data?.displayName ?? client.userID!.localpart!;
+                      return Row(
+                        key: ValueKey('switch_account_$displayname'),
+                        children: [
+                          Avatar(
+                            mxContent: snapshot.data?.avatarUrl,
+                            name: displayname,
+                            size: 32,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              displayname,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+        ],
       PopupMenuItem(
         value: SettingsAction.addAccount,
         child: Row(
@@ -184,7 +177,13 @@ class ClientChooserButton extends StatelessWidget {
   }
 
   Future<void> _clientSelected(Object object, BuildContext context) async {
-    if (object is Client) {
+    if (object case (final Client selectedClient, final String? bundle)) {
+      if (selectedClient == Matrix.of(context).client) {
+        controller.editBundlesForAccount(selectedClient.userID, bundle);
+      } else {
+        controller.setActiveClient(selectedClient);
+      }
+    } else if (object is Client) {
       controller.setActiveClient(object);
     } else if (object is String) {
       controller.setActiveBundle(object);

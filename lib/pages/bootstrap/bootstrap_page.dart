@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/bootstrap/widgets/store_recovery_key_view.dart'
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:fluffychat/widgets/view_model_builder.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +46,7 @@ class BootstrapPage extends StatelessWidget {
 
         return LoginScaffold(
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
             automaticallyImplyLeading: false,
             leading: viewModel.value.recoveryKey != null
                 ? null
@@ -83,7 +85,9 @@ class BootstrapPage extends StatelessWidget {
           ),
 
           body: cryptoIdentityState == null
-              ? Center(child: CircularProgressIndicator.adaptive())
+              ? const Center(
+                  child: NeuBot(state: NeuBotState.pensando, size: 84),
+                )
               : !cryptoIdentityState.initialized || viewModel.value.reset
               ? viewModel.value.recoveryKey == null
                     ? NewPassphraseView(viewModel)

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2019-Present Christian Kußowski
 // SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+// SPDX-FileCopyrightText: 2026 IMFX TECH LTDA
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -8,6 +9,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:fluffychat/widgets/typing_animation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,61 +42,48 @@ class TypingIndicators extends StatelessWidget {
             constraints: const BoxConstraints(
               maxWidth: FluffyThemes.maxTimelineWidth,
             ),
-            height: typingUsers.isEmpty ? 0 : avatarSize + 8,
+            height: typingUsers.isEmpty ? 0 : avatarSize + 14,
             duration: FluffyThemes.animationDuration,
             curve: FluffyThemes.animationCurve,
-            alignment:
-                controller.timeline!.events.isNotEmpty &&
-                    controller.timeline!.events.first.senderId ==
-                        Matrix.of(context).client.userID
-                ? Alignment.topRight
-                : Alignment.topLeft,
+            alignment: Alignment.topLeft,
             clipBehavior: Clip.hardEdge,
             decoration: const BoxDecoration(),
-            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-            child: Row(
-              children: [
-                Container(
-                  alignment: Alignment.center,
-                  height: avatarSize,
-                  width: Avatar.defaultSize,
-                  child: Stack(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14.0,
+              vertical: 4.0,
+            ),
+            child: typingUsers.isEmpty
+                ? const SizedBox.shrink()
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (typingUsers.isNotEmpty)
-                        Avatar(
-                          size: avatarSize,
-                          mxContent: typingUsers.first.avatarUrl,
-                          name: typingUsers.first.calcDisplayname(),
-                        ),
-                      if (typingUsers.length == 2)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 16),
-                          child: Avatar(
-                            size: avatarSize,
-                            mxContent: typingUsers.length == 2
-                                ? typingUsers.last.avatarUrl
-                                : null,
-                            name: typingUsers.length == 2
-                                ? typingUsers.last.calcDisplayname()
-                                : '+${typingUsers.length - 1}',
+                      Material(
+                        color: theme.colorScheme.secondaryContainer,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(AppConfig.borderRadius),
+                          ),
+                          side: BorderSide(
+                            color: theme.colorScheme.outlineVariant,
                           ),
                         ),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              NeuBot(state: NeuBotState.pensando, size: 22),
+                              SizedBox(width: 7),
+                              TypingAnimation(size: 6.5),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Material(
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppConfig.borderRadius),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: typingUsers.isEmpty ? null : const TypingAnimation(),
-                  ),
-                ),
-              ],
-            ),
           ),
         );
       },

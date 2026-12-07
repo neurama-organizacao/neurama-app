@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2019-Present Christian Kußowski
 // SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+// SPDX-FileCopyrightText: 2026 IMFX TECH LTDA
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/neurama_palette.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'homeserver_text_field.dart';
@@ -28,10 +31,17 @@ class LoginView extends StatelessWidget {
 
     return LoginScaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         leading: controller.loading ? null : const Center(child: BackButton()),
         automaticallyImplyLeading: !controller.loading,
         titleSpacing: !controller.loading ? 0 : null,
-        title: Text(title),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontFamily: NeuramaPalette.displayFont,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ),
       body: Builder(
         builder: (context) {
@@ -39,20 +49,14 @@ class LoginView extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               children: <Widget>[
+                const SizedBox(height: 8),
                 Center(
                   child: Hero(
                     tag: 'info-logo',
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(128),
-                      child: Image.asset(
-                        './assets/logo/mini/logo_mini.png',
-                        width: 128,
-                        height: 128,
-                      ),
-                    ),
+                    child: NeuBot(state: controller.neuState, size: 96),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: HomeserverTextField(
@@ -61,11 +65,12 @@ class LoginView extends StatelessWidget {
                     errorText: controller.homeserverError,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: TextField(
                     key: const Key('login_username_field'),
+                    focusNode: controller.usernameFocusNode,
                     readOnly: controller.loading,
                     autocorrect: false,
                     autofocus: true,
@@ -79,17 +84,17 @@ class LoginView extends StatelessWidget {
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.account_box_outlined),
                       errorText: controller.usernameError,
-                      errorStyle: const TextStyle(color: Colors.orange),
-                      hintText: 'usuario ou @usuario:dominio',
+                      hintText: 'Ex.: raul ou @raul:servidor',
                       labelText: L10n.of(context).matrixId,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: TextField(
                     key: const Key('login_password_field'),
+                    focusNode: controller.passwordFocusNode,
                     readOnly: controller.loading,
                     autocorrect: false,
                     autofillHints: controller.loading
@@ -102,14 +107,13 @@ class LoginView extends StatelessWidget {
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.lock_outlined),
                       errorText: controller.passwordError,
-                      errorStyle: const TextStyle(color: Colors.orange),
                       suffixIcon: IconButton(
                         onPressed: controller.toggleShowPassword,
                         icon: Icon(
                           controller.showPassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: Colors.black,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       hintText: '******',
@@ -117,7 +121,7 @@ class LoginView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: ElevatedButton(
@@ -132,7 +136,7 @@ class LoginView extends StatelessWidget {
                         : Text(L10n.of(context).login),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 if (homeserver != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -141,7 +145,7 @@ class LoginView extends StatelessWidget {
                           ? () {}
                           : controller.passwordForgotten,
                       style: TextButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error,
+                        foregroundColor: theme.colorScheme.primary,
                       ),
                       child: Text(L10n.of(context).passwordForgotten),
                     ),

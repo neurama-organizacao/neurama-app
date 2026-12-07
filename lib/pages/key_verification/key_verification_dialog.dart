@@ -11,6 +11,7 @@ import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart'
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/encryption.dart';
@@ -292,7 +293,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
           mainAxisSize: .min,
           children: <Widget>[
             const SizedBox(height: 16),
-            const CircularProgressIndicator.adaptive(strokeWidth: 2),
+            const NeuBot(state: NeuBotState.pensando, size: 72),
             const SizedBox(height: 16),
             Text(acceptText, textAlign: TextAlign.center),
           ],
@@ -302,11 +303,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
         title = Text(L10n.of(context).verifySuccess);
         body = const Padding(
           padding: EdgeInsets.all(16.0),
-          child: Icon(
-            Icons.verified_outlined,
-            color: Colors.green,
-            size: 128.0,
-          ),
+          child: Center(child: NeuBot(state: NeuBotState.concluido, size: 88)),
         );
         buttons.add(
           AdaptiveDialogAction(
@@ -322,7 +319,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
           mainAxisSize: .min,
           children: <Widget>[
             const SizedBox(height: 16),
-            Icon(Icons.cancel, color: theme.colorScheme.error, size: 64.0),
+            const NeuBot(state: NeuBotState.erro, size: 72),
             const SizedBox(height: 16),
             // TODO: Add better error UI to user
             Text(

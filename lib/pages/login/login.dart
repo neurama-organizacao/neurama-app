@@ -11,6 +11,7 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -53,11 +54,43 @@ class LoginController extends State<Login> {
   final TextEditingController homeserverController = TextEditingController();
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  final FocusNode usernameFocusNode = FocusNode();
+  final FocusNode passwordFocusNode = FocusNode();
   String? usernameError;
   String? homeserverError;
   String? passwordError;
   bool loading = false;
   bool showPassword = false;
+
+  NeuBotState get neuState {
+    if (loading) return NeuBotState.pensando;
+    if (usernameError != null ||
+        passwordError != null ||
+        homeserverError != null) {
+      return NeuBotState.erro;
+    }
+    if (passwordFocusNode.hasFocus && !showPassword) {
+      return NeuBotState.privado;
+    }
+    if (passwordFocusNode.hasFocus && showPassword) {
+      return NeuBotState.espiando;
+    }
+    if (usernameFocusNode.hasFocus) {
+      return NeuBotState.ouvindo;
+    }
+    return NeuBotState.neutro;
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    usernameFocusNode.addListener(_onFocusChanged);
+    passwordFocusNode.addListener(_onFocusChanged);
+  }
 
   void toggleShowPassword() =>
       setState(() => showPassword = !loading && !showPassword);
@@ -281,6 +314,12 @@ class LoginController extends State<Login> {
 
   @override
   void dispose() {
+    usernameFocusNode
+      ..removeListener(_onFocusChanged)
+      ..dispose();
+    passwordFocusNode
+      ..removeListener(_onFocusChanged)
+      ..dispose();
     homeserverController.dispose();
     usernameController.dispose();
     passwordController.dispose();

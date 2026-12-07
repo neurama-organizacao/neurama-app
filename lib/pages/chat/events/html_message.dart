@@ -5,6 +5,7 @@
 
 import 'package:collection/collection.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:fluffychat/config/neurama_palette.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
@@ -365,15 +366,23 @@ class HtmlMessage extends StatelessWidget {
           child: Material(
             color: atomOneBackgroundColor,
             shape: RoundedRectangleBorder(
-              side: const BorderSide(color: hightlightTextColor),
-              borderRadius: BorderRadius.circular(4),
+              side: BorderSide(
+                color: NeuramaPalette.violet.withValues(alpha: 0.35),
+              ),
+              borderRadius: BorderRadius.circular(isInline ? 6 : 10),
             ),
             child: Padding(
               padding: isInline
-                  ? const EdgeInsets.symmetric(horizontal: 4.0)
-                  : const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+                  ? const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.0)
+                  : const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
               child: Text.rich(
-                TextSpan(children: [_renderCodeBlockNode(element)]),
+                TextSpan(
+                  style: const TextStyle(
+                    fontFamily: NeuramaPalette.monoFont,
+                    height: 1.45,
+                  ),
+                  children: [_renderCodeBlockNode(element)],
+                ),
                 selectionColor: hightlightTextColor.withAlpha(128),
               ),
             ),
@@ -550,9 +559,14 @@ class HtmlMessage extends StatelessWidget {
       default:
         return TextSpan(
           style: switch (node.localName) {
-            'body' => TextStyle(fontSize: fontSize, color: textColor),
+            'body' => TextStyle(
+              fontSize: fontSize,
+              color: textColor,
+              fontWeight: FontWeight.w500,
+              height: 1.38,
+            ),
             'a' => linkStyle,
-            'strong' => const TextStyle(fontWeight: FontWeight.bold),
+            'strong' || 'b' => const TextStyle(fontWeight: FontWeight.bold),
             'em' || 'i' => const TextStyle(fontStyle: FontStyle.italic),
             'del' || 's' || 'strikethrough' => const TextStyle(
               decoration: TextDecoration.lineThrough,
@@ -588,7 +602,12 @@ class HtmlMessage extends StatelessWidget {
     final configuredMaxLines = AppSettings.messagePreviewMaxLines.value;
     final maxLines = configuredMaxLines <= 0 ? null : configuredMaxLines;
     final span = _renderHtml(element, context);
-    final style = TextStyle(fontSize: fontSize, color: textColor);
+    final style = TextStyle(
+      fontSize: fontSize,
+      color: textColor,
+      fontWeight: FontWeight.w500,
+      height: 1.38,
+    );
 
     if (maxLines == null) {
       return Text.rich(
@@ -650,6 +669,14 @@ class _CollapsibleTextState extends State<_CollapsibleText> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final collapsedMaxHeight =
+        (widget.maxLines * widget.fontSize * 1.45).clamp(180.0, 380.0);
+    final richText = Text.rich(
+      widget.span,
+      style: widget.style,
+      selectionColor: widget.textColor.withAlpha(128),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -658,13 +685,30 @@ class _CollapsibleTextState extends State<_CollapsibleText> {
           duration: FluffyThemes.animationDuration,
           curve: FluffyThemes.animationCurve,
           alignment: Alignment.topLeft,
-          child: Text.rich(
-            widget.span,
-            style: widget.style,
-            maxLines: _expanded ? null : widget.maxLines,
-            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-            selectionColor: widget.textColor.withAlpha(128),
-          ),
+          child: _expanded
+              ? richText
+              : ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: collapsedMaxHeight),
+                  child: ClipRect(
+                    child: ShaderMask(
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black,
+                          Colors.black,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.80, 1.0],
+                      ).createShader(bounds),
+                      blendMode: BlendMode.dstIn,
+                      child: SingleChildScrollView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: richText,
+                      ),
+                    ),
+                  ),
+                ),
         ),
         Center(
           child: TextButton.icon(

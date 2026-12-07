@@ -215,6 +215,8 @@ class ChatEventList extends StatelessWidget {
                           controller.selectedEvents.singleOrNull?.eventId ==
                           event.eventId,
                       onEdit: controller.editSelectedEventAction,
+                      onQuickEdit: () => controller.editEventAction(event),
+                      onQuickDelete: () => controller.redactEventAction(event),
                       timeline: timeline,
                       displayReadMarker:
                           i > 0 &&

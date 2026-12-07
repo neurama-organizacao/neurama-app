@@ -411,6 +411,13 @@ class ChatView extends StatelessWidget {
                                                   Membership.join
                                         ? Material(
                                             clipBehavior: Clip.hardEdge,
+                                            elevation:
+                                                theme.brightness ==
+                                                    Brightness.light
+                                                ? 2
+                                                : 0,
+                                            shadowColor:
+                                                theme.colorScheme.shadow,
                                             color:
                                                 controller
                                                     .selectedEvents
@@ -418,11 +425,20 @@ class ChatView extends StatelessWidget {
                                                 ? theme
                                                       .colorScheme
                                                       .tertiaryContainer
+                                                : theme.brightness ==
+                                                      Brightness.light
+                                                ? Colors.white
                                                 : theme
                                                       .colorScheme
                                                       .surfaceContainer,
-                                            borderRadius: BorderRadius.circular(
-                                              32,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(24),
+                                              side: BorderSide(
+                                                color: theme
+                                                    .colorScheme
+                                                    .outlineVariant,
+                                              ),
                                             ),
                                             child:
                                                 controller

@@ -62,7 +62,7 @@ class _TypingAnimationState extends State<TypingAnimation> {
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(size * 2),
-              color: theme.colorScheme.secondary,
+              color: theme.colorScheme.primary,
             ),
           ),
       ],

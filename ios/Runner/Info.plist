@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>IMFxTech Chat</string>
+	<string>Neu App</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -52,27 +52,27 @@
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Play audio and voice messages on bluetooth devices</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Share calendar dates with your contacts in IMFxTech Chat.</string>
+	<string>Share calendar dates with your contacts in Neu App.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Open the camera and take a picture to share them with your contacts on IMFxTech Chat.</string>
+	<string>Open the camera and take a picture to share them with your contacts on Neu App.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>Share contacts with your contacts in IMFxTech Chat.</string>
+	<string>Share contacts with your contacts in Neu App.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>IMFxTech Chat uses an app lock for an additional security level</string>
+	<string>Neu App uses an app lock for an additional security level</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Share your location with your contacts in IMFxTech Chat.</string>
+	<string>Share your location with your contacts in Neu App.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Share your location with your contacts in IMFxTech Chat.</string>
+	<string>Share your location with your contacts in Neu App.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Share your location with your contacts in IMFxTech Chat.</string>
+	<string>Share your location with your contacts in Neu App.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record voice message and share them with your contacts on IMFxTech Chat.</string>
+	<string>Record voice message and share them with your contacts on Neu App.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Share motions with your contacts in IMFxTech Chat.</string>
+	<string>Share motions with your contacts in Neu App.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Open photos from your gallery and share them with your contacts on IMFxTech Chat.</string>
+	<string>Open photos from your gallery and share them with your contacts on Neu App.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Share data with your contacts in IMFxTech Chat.</string>
+	<string>Share data with your contacts in Neu App.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

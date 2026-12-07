@@ -1,11 +1,11 @@
 {
-    "name": "FluffyChat",
-    "short_name": "FluffyChat",
+    "name": "Neu App",
+    "short_name": "Neu App",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FFFFFF",
-    "theme_color": "#41a2bc",
-    "description": "The cutest messenger in the Matrix network",
+    "background_color": "#FAFBFF",
+    "theme_color": "#683AF2",
+    "description": "Neu App · Mensagens Neurama",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -213,7 +213,10 @@ class SettingsController extends State<Settings> {
   @override
   Widget build(BuildContext context) {
     final client = Matrix.of(context).client;
-    profileFuture ??= client.getProfileFromUserId(client.userID!);
+    profileFuture ??= client.getProfileFromUserId(
+      client.userID!,
+      cache: !profileUpdated,
+    );
     return SettingsView(this);
   }
 }

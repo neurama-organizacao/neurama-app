@@ -22,6 +22,9 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
+import 'package:fluffychat/widgets/neu_dialogue_toast.dart';
+import 'package:fluffychat/widgets/neurama_brand_mark.dart';
 import 'package:fluffychat/widgets/share_scaffold_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
@@ -73,6 +76,8 @@ class ChatList extends StatefulWidget {
 
 class ChatListController extends State<ChatList>
     with TickerProviderStateMixin, RouteAware {
+  static bool _unverifiedDeviceToastShown = false;
+
   StreamSubscription? _intentDataStreamSubscription;
 
   StreamSubscription? _intentFileStreamSubscription;
@@ -103,7 +108,6 @@ class ChatListController extends State<ChatList>
 
   Future<void> onChatTap(Room room) async {
     final l10n = L10n.of(context);
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
     if (room.membership == Membership.invite) {
       final joinResult = await showFutureLoadingDialog(
         context: context,
@@ -122,8 +126,11 @@ class ChatListController extends State<ChatList>
     if (!mounted) return;
 
     if (room.membership == Membership.ban) {
-      scaffoldMessenger.showSnackBar(
-        SnackBar(content: Text(l10n.youHaveBeenBannedFromThisChat)),
+      showNeuDialogueToast(
+        context: context,
+        neuState: NeuBotState.erro,
+        message: l10n.youHaveBeenBannedFromThisChat,
+        duration: const Duration(seconds: 6),
       );
       return;
     }
@@ -202,7 +209,6 @@ class ChatListController extends State<ChatList>
 
   Future<void> _search() async {
     final client = Matrix.of(context).client;
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
     if (!isSearching) {
       setState(() {
         isSearching = true;
@@ -246,8 +252,11 @@ class ChatListController extends State<ChatList>
     } catch (e, s) {
       Logs().w('Searching has crashed', e, s);
       if (!mounted) return;
-      scaffoldMessenger.showSnackBar(
-        SnackBar(content: Text(e.toLocalizedString(context))),
+      showNeuDialogueToast(
+        context: context,
+        neuState: NeuBotState.erro,
+        message: e.toLocalizedString(context),
+        duration: const Duration(seconds: 6),
       );
     }
     if (!isSearchMode) return;
@@ -887,31 +896,32 @@ class ChatListController extends State<ChatList>
       waitForFirstSync = true;
     });
 
-    if (client.userDeviceKeys[client.userID!]?.deviceKeys.values.any(
-          (device) => !device.verified && !device.blocked,
-        ) ??
-        false) {
-      late final ScaffoldFeatureController controller;
-      final theme = Theme.of(context);
-      controller = ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 15),
-          showCloseIcon: true,
-          backgroundColor: theme.colorScheme.errorContainer,
-          closeIconColor: theme.colorScheme.onErrorContainer,
-          content: Text(
-            L10n.of(context).oneOfYourDevicesIsNotVerified,
-            style: TextStyle(color: theme.colorScheme.onErrorContainer),
-          ),
-          action: SnackBarAction(
-            onPressed: () {
-              controller.close();
-              router.go('/rooms/settings/devices');
-            },
-            textColor: theme.colorScheme.onErrorContainer,
-            label: L10n.of(context).settings,
-          ),
-        ),
+    if (!_unverifiedDeviceToastShown &&
+        (client.userDeviceKeys[client.userID!]?.deviceKeys.values.any(
+              (device) => !device.verified && !device.blocked,
+            ) ??
+            false)) {
+      _unverifiedDeviceToastShown = true;
+      if (NeuramaWordmarkRegistry.introMorphing.value) {
+        final introDone = Completer<void>();
+        void onIntroChange() {
+          if (!NeuramaWordmarkRegistry.introMorphing.value &&
+              !introDone.isCompleted) {
+            NeuramaWordmarkRegistry.introMorphing.removeListener(onIntroChange);
+            introDone.complete();
+          }
+        }
+
+        NeuramaWordmarkRegistry.introMorphing.addListener(onIntroChange);
+        await introDone.future;
+      }
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      showNeuDialogueToast(
+        context: context,
+        message: L10n.of(context).oneOfYourDevicesIsNotVerified,
+        actionLabel: 'Verificar',
+        onAction: () => router.go('/rooms/settings/devices'),
       );
     }
   }

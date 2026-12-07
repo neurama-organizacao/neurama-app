@@ -69,31 +69,37 @@ class EncryptionInfo extends StatelessWidget {
                     child: Text.rich(
                       TextSpan(
                         children: [
-                          WidgetSpan(
-                            child: Icon(Icons.lock_person_outlined, size: 13),
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(Icons.lock_person_outlined, size: 14),
                           ),
-                          TextSpan(text: ' '),
+                          const TextSpan(text: ' '),
                           TextSpan(
                             text: L10n.of(
                               context,
                             ).countUnverifiedDevices(unverifiedDevices),
                           ),
-                          TextSpan(text: ' '),
+                          const TextSpan(text: ' '),
                           TextSpan(
                             style: TextStyle(
                               color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
                               decoration: TextDecoration.underline,
                               decorationColor: theme.colorScheme.primary,
                             ),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () =>
                                   context.go('/rooms/${room.id}/encryption'),
-                            text: 'Check',
+                            text: 'Verificar',
                           ),
                         ],
                       ),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.3,
+                      ),
                     ),
                   ),
                 ),

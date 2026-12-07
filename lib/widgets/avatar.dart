@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:fluffychat/utils/string_color.dart';
+import 'package:fluffychat/config/neurama_palette.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:fluffychat/widgets/presence_builder.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,19 +40,47 @@ class Avatar extends StatelessWidget {
     super.key,
   });
 
+  static const List<(Color bg, Color fg)> _lightAvatarPalette = [
+    (Color(0xFFEDE6FF), NeuramaPalette.violet),
+    (Color(0xFFEFEAF2), NeuramaPalette.jacaranda),
+    (Color(0xFFE4E8EA), NeuramaPalette.jacaranda),
+    (Color(0xFFE2D6FE), Color(0xFF4F28C8)),
+    (Color(0xFFF5F6C4), NeuramaPalette.jacaranda),
+  ];
+
+  static const List<(Color bg, Color fg)> _darkAvatarPalette = [
+    (Color(0xFF341545), NeuramaPalette.violetLight),
+    (Color(0xFF2B0A2F), NeuramaPalette.paperWhite),
+    (Color(0xFF3E1C4E), NeuramaPalette.lime),
+    (Color(0xFF41204A), NeuramaPalette.paperWhite),
+    (Color(0xFF2F184B), NeuramaPalette.violetLight),
+  ];
+
   String _calcFallbackLetters() {
-    final name = this.name?.trim();
-    if (name == null || name.isEmpty) return '@';
-    final words = name.split(' ');
-    if (words.length <= 1) return name.substring(0, 1);
-    return '${words.first.substring(0, 1)}${words.last.substring(0, 1)}';
+    final trimmed = name?.trim();
+    if (trimmed == null || trimmed.isEmpty) return '@';
+    final words = trimmed.split(RegExp(r'\s+'));
+    if (words.length <= 1) return trimmed.substring(0, 1).toUpperCase();
+    return '${words.first.substring(0, 1)}${words.last.substring(0, 1)}'
+        .toUpperCase();
+  }
+
+  (Color bg, Color fg) _paletteForName(bool isDark) {
+    final palette = isDark ? _darkAvatarPalette : _lightAvatarPalette;
+    final seed = (name ?? '').trim().toLowerCase();
+    var hash = 0;
+    for (final code in seed.codeUnits) {
+      hash = (hash * 31 + code) & 0x7FFFFFFF;
+    }
+    return palette[hash % palette.length];
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
+    final isDark = theme.brightness == Brightness.dark;
     final fallbackLetters = _calcFallbackLetters();
+    final (paletteBg, paletteFg) = _paletteForName(isDark);
 
     final noPic =
         mxContent == null ||
@@ -66,9 +94,7 @@ class Avatar extends StatelessWidget {
           width: size,
           height: size,
           child: Material(
-            color: theme.brightness == Brightness.light
-                ? Colors.white
-                : Colors.black,
+            color: backgroundColor ?? paletteBg,
             shape:
                 shapeBorder ??
                 RoundedSuperellipseBorder(
@@ -88,29 +114,25 @@ class Avatar extends StatelessWidget {
               placeholder: (_) => noPic
                   ? Container(
                       decoration: BoxDecoration(
-                        color:
-                            backgroundColor ??
-                            fallbackLetters.colorScheme.primaryContainer,
+                        color: backgroundColor ?? paletteBg,
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         fallbackLetters,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'RobotoMono',
-                          color:
-                              textColor ??
-                              fallbackLetters.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.bold,
-                          fontSize: (size / 2.5).roundToDouble(),
+                          fontFamily: NeuramaPalette.bodyFont,
+                          color: textColor ?? paletteFg,
+                          fontWeight: FontWeight.w600,
+                          fontSize: (size / 2.4).roundToDouble(),
                         ),
                       ),
                     )
                   : Center(
                       child: Icon(
-                        Icons.person_2,
-                        color: theme.colorScheme.tertiary,
-                        size: size / 1.5,
+                        Icons.person_outline_rounded,
+                        color: textColor ?? paletteFg,
+                        size: size * 0.56,
                       ),
                     ),
             ),

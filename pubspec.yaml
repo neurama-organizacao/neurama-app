@@ -117,6 +117,29 @@ flutter:
     - assets/logo/mini/
     - assets/sounds/
     - assets/vodozemac/
+  fonts:
+    - family: Nohemi
+      fonts:
+        - asset: assets/fonts/Nohemi-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Nohemi-Medium.ttf
+          weight: 500
+    - family: Red Hat Text
+      fonts:
+        - asset: assets/fonts/RedHatText-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/RedHatText-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/RedHatText-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatText-Bold.ttf
+          weight: 700
+    - family: Red Hat Mono
+      fonts:
+        - asset: assets/fonts/RedHatMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/RedHatMono-Medium.ttf
+          weight: 500
 
 hooks:
   user_defines:
@@ -130,6 +153,7 @@ flutter_launcher_icons:
   adaptive_icon_background: assets/logo/img/logo_background.png
   adaptive_icon_monochrome: assets/logo/img/logo_mono.png
   ios: true
+  remove_alpha_ios: true
   macos:
     generate: true
   windows:
@@ -137,8 +161,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: assets/logo/img/logo_standalone.png
-    background_color: "#FFFFFF"
-    theme_color: "#41a2bc"
+    background_color: "#FAFBFF"
+    theme_color: "#683AF2"
 
 # Guidelines for adding a dependency override:
 # 1. Don't do it if you can avoid it or fix it upstream in a manageable time

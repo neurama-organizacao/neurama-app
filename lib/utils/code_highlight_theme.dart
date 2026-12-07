@@ -6,7 +6,7 @@
 import 'package:flutter/widgets.dart';
 
 const hightlightTextColor = Color(0xffabb2bf);
-const atomOneBackgroundColor = Color(0xff282c34);
+const atomOneBackgroundColor = Color(0xff160017);
 const atomOneDarkTheme = {
   'root': TextStyle(color: hightlightTextColor),
   'comment': TextStyle(color: Color(0xff5c6370), fontStyle: FontStyle.italic),

@@ -6,7 +6,8 @@
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
+import 'package:fluffychat/widgets/neu_dialogue_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -23,28 +24,13 @@ abstract class UpdateNotifier {
 
     if (currentVersion != storedVersion) {
       if (storedVersion != null) {
-        showAdaptiveDialog(
-          barrierDismissible: true,
+        showNeuDialogueToast(
           context: context,
-          builder: (context) => AlertDialog.adaptive(
-            title: Text(
-              l10n.updateInstalled(currentVersion),
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            content: Text(l10n.possibleByYou),
-            actions: [
-              AdaptiveDialogAction(
-                bigButtons: true,
-                onPressed: () => launchUrlString(AppConfig.changelogUrl),
-                child: Text(l10n.changelog),
-              ),
-              AdaptiveDialogAction(
-                bigButtons: true,
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.close),
-              ),
-            ],
-          ),
+          neuState: NeuBotState.concluido,
+          message: '${l10n.updateInstalled(currentVersion)} ${l10n.possibleByYou}',
+          actionLabel: l10n.changelog,
+          onAction: () => launchUrlString(AppConfig.changelogUrl),
+          duration: const Duration(seconds: 10),
         );
       }
       await store.setString(versionStoreKey, currentVersion);

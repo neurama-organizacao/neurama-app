@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/navi_rail_item.dart';
@@ -12,6 +13,8 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
+import 'package:fluffychat/widgets/neu_dialogue_toast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -52,6 +55,32 @@ class SpacesNavigationRail extends StatelessWidget {
                   : FluffyThemes.navRailWidth - 8,
               child: Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 6),
+                    child: Tooltip(
+                      message: AppSettings.applicationName.value,
+                      child: InkWell(
+                        key: NeuRailAnchor.anchorKey,
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          onGoToChats();
+                          context.go('/rooms');
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: ValueListenableBuilder<NeuBotState>(
+                            valueListenable: NeuRailAnchor.activeState,
+                            builder: (_, state, _) =>
+                                NeuBot(state: state, size: 32),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Divider(height: 12, color: theme.dividerColor),
+                  ),
                   Expanded(
                     child: ListView.builder(
                       padding: EdgeInsets.symmetric(vertical: 4),

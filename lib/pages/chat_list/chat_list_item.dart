@@ -69,11 +69,18 @@ class ChatListItem extends StatelessWidget {
     final space = this.space;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
       child: Material(
-        borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: activeChat
+              ? BorderSide(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                )
+              : BorderSide.none,
+        ),
         clipBehavior: Clip.hardEdge,
-        color: backgroundColor,
+        color: backgroundColor ?? Colors.transparent,
         child: FutureBuilder(
           future: room.name.isEmpty ? room.loadHeroUsers() : null,
           builder: (context, _) => HoverBuilder(

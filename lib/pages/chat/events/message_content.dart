@@ -188,6 +188,7 @@ class MessageContent extends StatelessWidget {
                 linkStyle: TextStyle(
                   color: linkColor,
                   fontSize: AppConfig.messageFontSize,
+                  fontWeight: FontWeight.w500,
                   decoration: TextDecoration.underline,
                   decorationColor: linkColor,
                 ),

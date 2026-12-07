@@ -127,20 +127,31 @@ class SettingsHomeserverView extends StatelessWidget {
                 builder: (context, snapshot) {
                   final error = snapshot.error;
                   if (error != null) {
-                    return Column(
-                      mainAxisAlignment: .center,
-                      children: [
-                        Icon(
-                          Icons.error_outlined,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          error.toLocalizedString(context),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ],
+                    final friendlyError = error is TypeError
+                        ? 'Detalhes avançados do servidor indisponíveis neste acesso.'
+                        : error.toLocalizedString(context);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: .center,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            friendlyError,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   }
                   final data = snapshot.data;
@@ -185,20 +196,31 @@ class SettingsHomeserverView extends StatelessWidget {
                 builder: (context, snapshot) {
                   final error = snapshot.error;
                   if (error != null) {
-                    return Column(
-                      mainAxisAlignment: .center,
-                      children: [
-                        Icon(
-                          Icons.error_outlined,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          error.toLocalizedString(context),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ],
+                    final friendlyError = error is TypeError
+                        ? 'Detalhes avançados do servidor indisponíveis neste acesso.'
+                        : error.toLocalizedString(context);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: .center,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            friendlyError,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   }
                   final wellKnown = snapshot.data;

@@ -234,7 +234,7 @@ class SettingsStyleView extends StatelessWidget {
                                         vertical: 8,
                                       ),
                                       child: Text(
-                                        'Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor',
+                                        'Oi! Pode organizar minhas prioridades de hoje e resumir o que está pendente?',
                                         style: TextStyle(
                                           color: theme.onBubbleColor,
                                           fontSize: AppConfig.messageFontSize,
@@ -267,7 +267,7 @@ class SettingsStyleView extends StatelessWidget {
                                           vertical: 8,
                                         ),
                                         child: Text(
-                                          'Lorem ipsum dolor sit amet',
+                                          'Claro! Já deixei tudo pronto para você.',
                                           style: TextStyle(
                                             color: theme.colorScheme.onSurface,
                                             fontSize: AppConfig.messageFontSize,

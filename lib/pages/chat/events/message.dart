@@ -3,10 +3,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+import 'package:fluffychat/config/neurama_palette.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
@@ -41,6 +43,8 @@ class Message extends StatelessWidget {
   final void Function() onSwipe;
   final void Function() onMention;
   final void Function() onEdit;
+  final void Function()? onQuickEdit;
+  final void Function()? onQuickDelete;
   final void Function(String eventId)? enterThread;
   final bool longPressSelect;
   final bool selected;
@@ -68,6 +72,8 @@ class Message extends StatelessWidget {
     required this.onSwipe,
     this.selected = false,
     required this.onEdit,
+    this.onQuickEdit,
+    this.onQuickDelete,
     required this.singleSelected,
     required this.timeline,
     this.highlightMarker = false,
@@ -235,10 +241,34 @@ class Message extends StatelessWidget {
                 ? SwipeDirection.endToStart
                 : SwipeDirection.startToEnd,
             onSwipe: (_) => onSwipe(),
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: FluffyThemes.maxTimelineWidth,
-              ),
+            child: _MessageHoverActions(
+              enabled: !selected && !longPressSelect && !event.redacted,
+              canEdit:
+                  ownMessage &&
+                  event.type == EventTypes.Message &&
+                  event.status.isSent &&
+                  onQuickEdit != null,
+              canDelete: event.canRedact && onQuickDelete != null,
+              onReact: () => onSelect(event),
+              onReply: onSwipe,
+              onCopy: () {
+                final text = event.calcLocalizedBodyFallback(
+                  MatrixLocals(L10n.of(context)),
+                  withSenderNamePrefix: false,
+                  hideReply: true,
+                );
+                Clipboard.setData(ClipboardData(text: text));
+              },
+              onThread: enterThread == null
+                  ? null
+                  : () => enterThread(event.eventId),
+              onEdit: onQuickEdit,
+              onDelete: onQuickDelete,
+              onMore: () => onSelect(event),
+              child: Container(
+                constraints: const BoxConstraints(
+                  maxWidth: FluffyThemes.maxTimelineWidth,
+                ),
               padding: EdgeInsets.only(
                 left: 8.0,
                 right: 8.0,
@@ -608,18 +638,20 @@ class Message extends StatelessWidget {
                                       Text(
                                         ' ${selected ? event.originServerTs.localizedDetailedTime(context) : event.originServerTs.localizedTimeOfDay(context)}',
                                         style: TextStyle(
-                                          color: eventStateTextColor,
-                                          fontSize: 11,
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
                                           shadows: wallpaperTextShadow,
                                         ),
                                       ),
                                     if (isEdited) ...[
-                                      Text(' ', style: TextStyle(fontSize: 11)),
+                                      const Text(' ', style: TextStyle(fontSize: 11.5)),
                                       Text(
                                         L10n.of(context).edited,
                                         style: TextStyle(
-                                          color: eventStateTextColor,
-                                          fontSize: 11,
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
                                           shadows: wallpaperTextShadow,
                                         ),
                                       ),
@@ -961,9 +993,423 @@ class Message extends StatelessWidget {
                 ],
               ),
             ),
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+class _MessageHoverActions extends StatefulWidget {
+  final bool enabled;
+  final bool canEdit;
+  final bool canDelete;
+  final VoidCallback onReact;
+  final VoidCallback onReply;
+  final VoidCallback onCopy;
+  final VoidCallback? onThread;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback onMore;
+  final Widget child;
+
+  const _MessageHoverActions({
+    required this.enabled,
+    required this.canEdit,
+    required this.canDelete,
+    required this.onReact,
+    required this.onReply,
+    required this.onCopy,
+    required this.onMore,
+    required this.child,
+    this.onThread,
+    this.onEdit,
+    this.onDelete,
+  });
+
+  @override
+  State<_MessageHoverActions> createState() => _MessageHoverActionsState();
+}
+
+class _MessageHoverActionsState extends State<_MessageHoverActions> {
+  final LayerLink _layerLink = LayerLink();
+  OverlayEntry? _overlayEntry;
+  Timer? _hideTimer;
+  bool _hoveringMessage = false;
+  bool _hoveringBar = false;
+  bool _copied = false;
+
+  @override
+  void didUpdateWidget(covariant _MessageHoverActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) {
+      _removeOverlay();
+    } else if (_overlayEntry != null) {
+      _overlayEntry!.markNeedsBuild();
+    }
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    _removeOverlay();
+    super.dispose();
+  }
+
+  void _scheduleHide() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(const Duration(milliseconds: 110), () {
+      if (!_hoveringMessage && !_hoveringBar) {
+        _removeOverlay();
+      }
+    });
+  }
+
+  void _showOverlay() {
+    if (!widget.enabled || !mounted) return;
+    _hideTimer?.cancel();
+    if (_overlayEntry != null) {
+      _overlayEntry!.markNeedsBuild();
+      return;
+    }
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+    _overlayEntry = OverlayEntry(builder: _buildOverlayBar);
+    overlay.insert(_overlayEntry!);
+  }
+
+  void _removeOverlay() {
+    _hideTimer?.cancel();
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  void _handleCopy() {
+    widget.onCopy();
+    if (!mounted) return;
+    _copied = true;
+    _overlayEntry?.markNeedsBuild();
+    Future<void>.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted) {
+        _copied = false;
+        _overlayEntry?.markNeedsBuild();
+      }
+    });
+  }
+
+  Future<void> _showContextMenu(Offset globalPos) async {
+    if (!widget.enabled) return;
+    _removeOverlay();
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+    final theme = Theme.of(context);
+    final selected = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(globalPos.dx, globalPos.dy, 0, 0),
+        Offset.zero & overlay.size,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      items: [
+        const PopupMenuItem(
+          value: 'reply',
+          child: Row(
+            children: [
+              Icon(Icons.reply_rounded, size: 18),
+              SizedBox(width: 10),
+              Text('Responder'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'copy',
+          child: Row(
+            children: [
+              Icon(Icons.copy_rounded, size: 18),
+              SizedBox(width: 10),
+              Text('Copiar texto'),
+            ],
+          ),
+        ),
+        if (widget.onThread != null)
+          const PopupMenuItem(
+            value: 'thread',
+            child: Row(
+              children: [
+                Icon(Icons.forum_outlined, size: 18),
+                SizedBox(width: 10),
+                Text('Responder no tópico'),
+              ],
+            ),
+          ),
+        if (widget.canEdit && widget.onEdit != null)
+          const PopupMenuItem(
+            value: 'edit',
+            child: Row(
+              children: [
+                Icon(Icons.edit_outlined, size: 18),
+                SizedBox(width: 10),
+                Text('Editar'),
+              ],
+            ),
+          ),
+        if (widget.canDelete && widget.onDelete != null)
+          PopupMenuItem(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(
+                  Icons.delete_outline_rounded,
+                  size: 18,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Excluir',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ],
+            ),
+          ),
+        const PopupMenuItem(
+          value: 'more',
+          child: Row(
+            children: [
+              Icon(Icons.more_horiz_rounded, size: 18),
+              SizedBox(width: 10),
+              Text('Mais opções'),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (!mounted || selected == null) return;
+    switch (selected) {
+      case 'reply':
+        widget.onReply();
+      case 'copy':
+        _handleCopy();
+      case 'thread':
+        widget.onThread?.call();
+      case 'edit':
+        widget.onEdit?.call();
+      case 'delete':
+        widget.onDelete?.call();
+      case 'more':
+        widget.onMore();
+    }
+  }
+
+  Widget _buildOverlayBar(BuildContext overlayContext) {
+    if (!mounted || !widget.enabled) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final barBg = isDark
+        ? NeuramaPalette.jacarandaCard
+        : NeuramaPalette.pureWhite;
+    final barBorder = isDark
+        ? NeuramaPalette.violetDarkBorder
+        : NeuramaPalette.violetBorder;
+    final iconColor = isDark
+        ? NeuramaPalette.paperWhite
+        : NeuramaPalette.jacaranda;
+
+    return Positioned(
+      left: 0,
+      top: 0,
+      child: CompositedTransformFollower(
+        link: _layerLink,
+        showWhenUnlinked: false,
+        targetAnchor: Alignment.topRight,
+        followerAnchor: Alignment.bottomRight,
+        offset: const Offset(-12, 4),
+        child: MouseRegion(
+          onEnter: (_) {
+            _hoveringBar = true;
+            _hideTimer?.cancel();
+          },
+          onExit: (_) {
+            _hoveringBar = false;
+            _scheduleHide();
+          },
+          child: Material(
+            color: barBg,
+            elevation: 0,
+            borderRadius: BorderRadius.circular(11),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: barBg,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: barBorder, width: 1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: isDark ? 0.40 : 0.14,
+                    ),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _HoverActionIcon(
+                    icon: Icons.add_reaction_outlined,
+                    tooltip: 'Reagir',
+                    color: iconColor,
+                    onTap: () {
+                      _removeOverlay();
+                      widget.onReact();
+                    },
+                  ),
+                  _HoverActionIcon(
+                    icon: Icons.reply_rounded,
+                    tooltip: 'Responder',
+                    color: iconColor,
+                    onTap: () {
+                      _removeOverlay();
+                      widget.onReply();
+                    },
+                  ),
+                  _HoverActionIcon(
+                    icon: _copied
+                        ? Icons.check_rounded
+                        : Icons.copy_rounded,
+                    tooltip: _copied ? 'Copiado!' : 'Copiar',
+                    color: _copied ? NeuramaPalette.violet : iconColor,
+                    onTap: _handleCopy,
+                  ),
+                  if (widget.onThread != null)
+                    _HoverActionIcon(
+                      icon: Icons.forum_outlined,
+                      tooltip: 'Responder no tópico',
+                      color: iconColor,
+                      onTap: () {
+                        _removeOverlay();
+                        widget.onThread!();
+                      },
+                    ),
+                  if (widget.canEdit && widget.onEdit != null)
+                    _HoverActionIcon(
+                      icon: Icons.edit_outlined,
+                      tooltip: 'Editar',
+                      color: iconColor,
+                      onTap: () {
+                        _removeOverlay();
+                        widget.onEdit!();
+                      },
+                    ),
+                  if (widget.canDelete && widget.onDelete != null)
+                    _HoverActionIcon(
+                      icon: Icons.delete_outline_rounded,
+                      tooltip: 'Excluir',
+                      color: theme.colorScheme.error,
+                      onTap: () {
+                        _removeOverlay();
+                        widget.onDelete!();
+                      },
+                    ),
+                  _HoverActionIcon(
+                    icon: Icons.more_horiz_rounded,
+                    tooltip: 'Mais opções',
+                    color: iconColor,
+                    onTap: () {
+                      _removeOverlay();
+                      widget.onMore();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onSecondaryTapUp: (details) => _showContextMenu(details.globalPosition),
+      child: MouseRegion(
+        onEnter: (_) {
+          _hoveringMessage = true;
+          _showOverlay();
+        },
+        onExit: (_) {
+          _hoveringMessage = false;
+          _scheduleHide();
+        },
+        child: CompositedTransformTarget(
+          link: _layerLink,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class _HoverActionIcon extends StatefulWidget {
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _HoverActionIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  State<_HoverActionIcon> createState() => _HoverActionIconState();
+}
+
+class _HoverActionIconState extends State<_HoverActionIcon> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Tooltip(
+      message: widget.tooltip,
+      waitDuration: const Duration(milliseconds: 350),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: 30,
+            height: 28,
+            decoration: BoxDecoration(
+              color: _hovered
+                  ? (isDark
+                        ? NeuramaPalette.violet.withValues(alpha: 0.28)
+                        : NeuramaPalette.violetSoft)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              widget.icon,
+              size: 16,
+              color: _hovered ? NeuramaPalette.violet : widget.color,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

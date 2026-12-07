@@ -279,11 +279,15 @@ class ChatController extends State<ChatPageWithRoom>
     }
     if (!scrollController.hasClients) return;
     if (timeline?.allowNewEvent == false ||
-        scrollController.position.pixels > 0 && _scrolledUp == false) {
+        scrollController.position.pixels > 12 && _scrolledUp == false) {
       setState(() => _scrolledUp = true);
-    } else if (scrollController.position.pixels <= 0 && _scrolledUp == true) {
-      setState(() => _scrolledUp = false);
-      setReadMarker();
+    } else if (scrollController.position.pixels <= 12) {
+      if (_scrolledUp) {
+        setState(() => _scrolledUp = false);
+      }
+      if (room.hasNewMessages || room.notificationCount > 0) {
+        setReadMarker();
+      }
     }
   }
 
@@ -613,8 +617,10 @@ class ChatController extends State<ChatPageWithRoom>
   Future<void>? _setReadMarkerFuture;
 
   void setReadMarker({String? eventId}) {
-    // Do not send read markers when app is not in foreground
-    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+    // Do not send read markers when app is explicitly not in foreground.
+    // On Flutter Web, lifecycleState starts as null before the first blur/focus.
+    final lifecycleState = WidgetsBinding.instance.lifecycleState;
+    if (lifecycleState != null && lifecycleState != AppLifecycleState.resumed) {
       return;
     }
 
@@ -639,18 +645,15 @@ class ChatController extends State<ChatPageWithRoom>
     }
 
     final setOnLatestEvent = eventId == null;
-    eventId ??= timeline.events
-        .firstWhereOrNull(
-          (event) => room.pushRuleState == PushRuleState.notify
-              ? room.client.pushruleEvaluator.match(event).notify
-              : {
-                      EventTypes.Message,
-                      EventTypes.Encrypted,
-                      EventTypes.Sticker,
-                    }.contains(event.type) &&
-                    event.eventId.isValidMatrixIdStrict(),
-        )
-        ?.eventId;
+    eventId ??=
+        timeline.events
+            .firstWhereOrNull(
+              (event) =>
+                  event.status.isSynced &&
+                  event.eventId.isValidMatrixIdStrict(),
+            )
+            ?.eventId ??
+        room.lastEvent?.eventId;
 
     // There is no event we could place a read marker
     if (eventId == null) return;
@@ -658,8 +661,13 @@ class ChatController extends State<ChatPageWithRoom>
     // This is a sending event, we do not set a readmarker yet
     if (eventId.isValidMatrixIdStrict() == false) return;
 
-    // Already set a read marker on this event
-    if (room.fullyRead == eventId && !setOnLatestEvent) return;
+    // Already set a read marker on this event and no unread notifications left
+    if (room.fullyRead == eventId &&
+        !room.hasNewMessages &&
+        room.notificationCount == 0 &&
+        !setOnLatestEvent) {
+      return;
+    }
 
     // Set a readmarker on a specific event, not latest, but room is not unread
     // at all.
@@ -676,7 +684,7 @@ class ChatController extends State<ChatPageWithRoom>
           eventId: eventId,
           public: AppSettings.sendPublicReadReceipts.value,
         )
-        .then((_) {
+        .whenComplete(() {
           _setReadMarkerFuture = null;
         });
   }
@@ -732,6 +740,7 @@ class ChatController extends State<ChatPageWithRoom>
     final proceed = await showTrustUserInRoomDialog(context, room);
     if (!mounted || !proceed) return;
     if (sendController.text.trim().isEmpty) return;
+    HapticFeedback.lightImpact();
     _storeInputTimeoutTimer?.cancel();
     final prefs = Matrix.of(context).store;
     prefs.remove('draft_$roomId');
@@ -1360,6 +1369,19 @@ class ChatController extends State<ChatPageWithRoom>
 
   void editSelectedEventAction() {
     _startEditingEvent(selectedEvents.first, clearSelection: true);
+  }
+
+  void editEventAction(Event event) {
+    _startEditingEvent(event, clearSelection: true);
+  }
+
+  Future<void> redactEventAction(Event event) async {
+    setState(() {
+      selectedEvents
+        ..clear()
+        ..add(event);
+    });
+    await redactEventsAction();
   }
 
   void _editLastSentMessage() {

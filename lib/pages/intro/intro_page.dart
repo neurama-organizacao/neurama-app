@@ -1,14 +1,18 @@
 // SPDX-FileCopyrightText: 2019-Present Christian Kußowski
 // SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+// SPDX-FileCopyrightText: 2026 IMFX TECH LTDA
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/neurama_palette.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/intro/flows/restore_backup_flow.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/neu_bot.dart';
+import 'package:fluffychat/widgets/neurama_brand_mark.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -29,6 +33,7 @@ class IntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final addMultiAccount = Matrix.of(
       context,
     ).widget.clients.any((client) => client.isLogged());
@@ -37,9 +42,10 @@ class IntroPage extends StatelessWidget {
     return LoginScaffold(
       appBar: AppBar(
         centerTitle: true,
+        backgroundColor: Colors.transparent,
         title: addMultiAccount
             ? Text(L10n.of(context).addAccount)
-            : Text(AppSettings.applicationName.value),
+            : const NeuramaWordmark(width: 118, isMorphTarget: true),
         actions: [
           PopupMenuButton(
             useRootNavigator: true,
@@ -47,7 +53,7 @@ class IntroPage extends StatelessWidget {
               PopupMenuItem(
                 onTap: isLoading ? null : () => restoreBackupFlow(context),
                 child: Row(
-                  mainAxisSize: .min,
+                  mainAxisSize: MainAxisSize.min,
                   spacing: 12,
                   children: [
                     const Icon(Icons.import_export_outlined),
@@ -55,7 +61,7 @@ class IntroPage extends StatelessWidget {
                       child: Text(
                         L10n.of(context).hydrate,
                         maxLines: 1,
-                        overflow: .ellipsis,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -64,7 +70,7 @@ class IntroPage extends StatelessWidget {
               PopupMenuItem(
                 onTap: () => launchUrlString(AppSettings.privacyPolicy.value),
                 child: Row(
-                  mainAxisSize: .min,
+                  mainAxisSize: MainAxisSize.min,
                   spacing: 12,
                   children: [
                     const Icon(Icons.privacy_tip_outlined),
@@ -75,7 +81,7 @@ class IntroPage extends StatelessWidget {
               PopupMenuItem(
                 onTap: () => PlatformInfos.showDialog(context),
                 child: Row(
-                  mainAxisSize: .min,
+                  mainAxisSize: MainAxisSize.min,
                   spacing: 12,
                   children: [
                     const Icon(Icons.info_outlined),
@@ -90,11 +96,17 @@ class IntroPage extends StatelessWidget {
       body: isLoading
           ? Center(
               child: Column(
-                mainAxisAlignment: .center,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator.adaptive(),
+                  const NeuBot(state: NeuBotState.pensando, size: 84),
+                  const SizedBox(height: 18),
                   if (loggingInToHomeserver != null)
-                    Text(L10n.of(context).logInTo(loggingInToHomeserver)),
+                    Text(
+                      L10n.of(context).logInTo(loggingInToHomeserver),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
             )
@@ -108,40 +120,42 @@ class IntroPage extends StatelessWidget {
                     child: IntrinsicHeight(
                       child: Column(
                         children: [
-                          Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.all(32.0),
-                            child: Hero(
-                              tag: 'info-logo',
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(128),
-                                child: Image.asset(
-                                  './assets/logo/mini/logo_mini.png',
-                                  width: 128,
-                                  height: 128,
-                                ),
+                          const Spacer(),
+                          const Hero(
+                            tag: 'info-logo',
+                            child: NeuBot(state: NeuBotState.neutro, size: 112),
+                          ),
+                          const SizedBox(height: 24),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 28),
+                            child: Text(
+                              L10n.of(context).appSubtitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontFamily: NeuramaPalette.displayFont,
+                                fontWeight: FontWeight.w300,
+                                color: theme.colorScheme.onSurface,
                               ),
                             ),
                           ),
-                          Text(
-                            L10n.of(context).appSubtitle,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 20),
-                          ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
                             child: Text(
                               welcomeText ?? L10n.of(context).appDescription,
                               textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                height: 1.5,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const Spacer(flex: 2),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 32),
                             child: Column(
-                              mainAxisSize: .min,
-                              crossAxisAlignment: .stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 FilledButton(
                                   key: const Key('intro_sign_in_button'),

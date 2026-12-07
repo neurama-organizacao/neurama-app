@@ -37,7 +37,9 @@ class ThemeController extends State<ThemeBuilder> {
   ThemeMode? _themeMode;
   Color? _primaryColor;
 
-  ThemeMode get themeMode => _themeMode ?? ThemeMode.system;
+  // Tema inicial oficial Neurama (Claro · idêntico ao HUB).
+  // O usuário pode alternar para Tema Escuro (Jacarandá) ou Sistema nas Configurações.
+  ThemeMode get themeMode => _themeMode ?? ThemeMode.light;
 
   Color? get primaryColor => _primaryColor;
 
@@ -95,8 +97,7 @@ class ThemeController extends State<ThemeBuilder> {
     return Provider(
       create: (_) => this,
       child: DynamicColorBuilder(
-        builder: (light, _) =>
-            widget.builder(context, themeMode, primaryColor ?? light?.primary),
+        builder: (_, _) => widget.builder(context, themeMode, primaryColor),
       ),
     );
   }
