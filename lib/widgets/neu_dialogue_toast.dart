@@ -101,7 +101,7 @@ void showNeuDialogueToast({
       backgroundColor: Colors.transparent,
       elevation: 0,
       padding: EdgeInsets.zero,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+      margin: const EdgeInsets.only(left: 12, right: 12, bottom: 14),
       content: _NeuDialogueCard(
         message: message,
         neuState: neuState,
