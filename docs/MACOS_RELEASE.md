@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 O app nativo do macOS sai do mesmo workflow `Release and Build`
 (`.github/workflows/release-and-build.yml`), no job `build-macos`. O resultado
-é um `imfxtech-chat-<versão>-macos.dmg` anexado à GitHub Release, ao lado do
+é um `neu-app-<versão>-macos.dmg` anexado à GitHub Release, ao lado do
 APK e do IPA.
 
 - **Nome do app:** `IMFxTech Chat.app` (`PRODUCT_NAME` em
