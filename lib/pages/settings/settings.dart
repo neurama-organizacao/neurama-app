@@ -215,7 +215,7 @@ class SettingsController extends State<Settings> {
     final client = Matrix.of(context).client;
     profileFuture ??= client.getProfileFromUserId(
       client.userID!,
-      cache: !profileUpdated,
+      maxCacheAge: profileUpdated ? Duration.zero : const Duration(days: 1),
     );
     return SettingsView(this);
   }
