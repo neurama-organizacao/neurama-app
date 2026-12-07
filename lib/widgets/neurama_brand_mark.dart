@@ -43,17 +43,18 @@ abstract final class NeuramaLogoGeometry {
         }
       }
     }
-    return buckets.map((b) => parseSvgPath(b.toString())).toList(growable: false);
+    return buckets
+        .map((b) => parseSvgPath(b.toString()))
+        .toList(growable: false);
   }
 }
 
 /// Parser leve de SVG Path (M/m, L/l, H/h, V/v, C/c, S/s, Z/z) sem dependências externas.
 Path parseSvgPath(String d) {
   final path = Path()..fillType = PathFillType.evenOdd;
-  final tokens = RegExp(r'[a-zA-Z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?')
-      .allMatches(d)
-      .map((m) => m.group(0)!)
-      .toList(growable: false);
+  final tokens = RegExp(
+    r'[a-zA-Z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?',
+  ).allMatches(d).map((m) => m.group(0)!).toList(growable: false);
 
   var i = 0;
   var cx = 0.0;
@@ -66,7 +67,8 @@ Path parseSvgPath(String d) {
   var cmd = '';
 
   double nextNum() => double.parse(tokens[i++]);
-  bool hasNum() => i < tokens.length && !RegExp(r'^[a-zA-Z]$').hasMatch(tokens[i]);
+  bool hasNum() =>
+      i < tokens.length && !RegExp(r'^[a-zA-Z]$').hasMatch(tokens[i]);
 
   while (i < tokens.length) {
     if (RegExp(r'^[a-zA-Z]$').hasMatch(tokens[i])) {
@@ -159,7 +161,10 @@ Path parseSvgPath(String d) {
         final rel = cmd == 's';
         while (hasNum()) {
           final hasCubicPrev =
-              prevCmd == 'C' || prevCmd == 'c' || prevCmd == 'S' || prevCmd == 's';
+              prevCmd == 'C' ||
+              prevCmd == 'c' ||
+              prevCmd == 'S' ||
+              prevCmd == 's';
           final x1 = hasCubicPrev ? 2 * cx - lastCtrlX : cx;
           final y1 = hasCubicPrev ? 2 * cy - lastCtrlY : cy;
           final x2 = nextNum() + (rel ? cx : 0);
@@ -310,10 +315,8 @@ class _NeuramaWordmarkState extends State<NeuramaWordmark> {
 
     return ValueListenableBuilder<bool>(
       valueListenable: NeuramaWordmarkRegistry.introMorphing,
-      builder: (context, morphing, child) => Opacity(
-        opacity: morphing ? 0.0 : 1.0,
-        child: child,
-      ),
+      builder: (context, morphing, child) =>
+          Opacity(opacity: morphing ? 0.0 : 1.0, child: child),
       child: paintWidget,
     );
   }
@@ -517,12 +520,7 @@ class _HubCanvasDecorPainter extends CustomPainter {
     paint.color = NeuramaPalette.decorLime;
     final limeSize = isMobile ? 9.0 : 12.0;
     canvas.drawRect(
-      Rect.fromLTWH(
-        unit * 3.1,
-        blBottom - unit * 2.55,
-        limeSize,
-        limeSize,
-      ),
+      Rect.fromLTWH(unit * 3.1, blBottom - unit * 2.55, limeSize, limeSize),
       paint,
     );
 

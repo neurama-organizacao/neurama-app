@@ -27,7 +27,8 @@ abstract class UpdateNotifier {
         showNeuDialogueToast(
           context: context,
           neuState: NeuBotState.concluido,
-          message: '${l10n.updateInstalled(currentVersion)} ${l10n.possibleByYou}',
+          message:
+              '${l10n.updateInstalled(currentVersion)} ${l10n.possibleByYou}',
           actionLabel: l10n.changelog,
           onAction: () => launchUrlString(AppConfig.changelogUrl),
           duration: const Duration(seconds: 10),

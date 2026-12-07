@@ -24,8 +24,9 @@ class EmptyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final mutedColor =
-        isDark ? NeuramaPalette.mutedDark : NeuramaPalette.mutedLight;
+    final mutedColor = isDark
+        ? NeuramaPalette.mutedDark
+        : NeuramaPalette.mutedLight;
     final client = Matrix.of(context).client;
     final userId = client.userID;
 
@@ -93,7 +94,8 @@ class EmptyPage extends StatelessWidget {
                               width: cardWidth,
                               icon: Icons.chat_bubble_outline_rounded,
                               title: 'Nova conversa',
-                              subtitle: 'Iniciar chat privado ou chamar um agente',
+                              subtitle:
+                                  'Iniciar chat privado ou chamar um agente',
                               onTap: () => context.go('/rooms/newprivatechat'),
                             ),
                             _QuickActionCard(
@@ -114,7 +116,8 @@ class EmptyPage extends StatelessWidget {
                               width: cardWidth,
                               icon: Icons.tune_rounded,
                               title: 'Configurações',
-                              subtitle: 'Perfil, tema, notificações e dispositivos',
+                              subtitle:
+                                  'Perfil, tema, notificações e dispositivos',
                               onTap: () => context.go('/rooms/settings'),
                             ),
                           ],
@@ -169,17 +172,20 @@ class _QuickActionCardState extends State<_QuickActionCard> {
     final borderColor = _hovered
         ? NeuramaPalette.violet
         : (isDark
-            ? NeuramaPalette.violetDarkBorder
-            : NeuramaPalette.violetBorder);
+              ? NeuramaPalette.violetDarkBorder
+              : NeuramaPalette.violetBorder);
     final iconBg = isDark
         ? NeuramaPalette.violet.withValues(alpha: 0.24)
         : NeuramaPalette.violetSoft;
-    final iconColor =
-        isDark ? NeuramaPalette.violetLight : NeuramaPalette.violet;
-    final titleColor =
-        isDark ? NeuramaPalette.paperWhite : NeuramaPalette.jacaranda;
-    final subtitleColor =
-        isDark ? NeuramaPalette.mutedDark : NeuramaPalette.mutedLight;
+    final iconColor = isDark
+        ? NeuramaPalette.violetLight
+        : NeuramaPalette.violet;
+    final titleColor = isDark
+        ? NeuramaPalette.paperWhite
+        : NeuramaPalette.jacaranda;
+    final subtitleColor = isDark
+        ? NeuramaPalette.mutedDark
+        : NeuramaPalette.mutedLight;
 
     return SizedBox(
       width: widget.width,
@@ -198,7 +204,9 @@ class _QuickActionCardState extends State<_QuickActionCard> {
             boxShadow: [
               BoxShadow(
                 color: _hovered
-                    ? NeuramaPalette.violet.withValues(alpha: isDark ? 0.25 : 0.14)
+                    ? NeuramaPalette.violet.withValues(
+                        alpha: isDark ? 0.25 : 0.14,
+                      )
                     : Colors.black.withValues(alpha: isDark ? 0.28 : 0.05),
                 blurRadius: _hovered ? 20 : 12,
                 offset: Offset(0, _hovered ? 8 : 4),
