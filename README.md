@@ -1,138 +1,182 @@
 <!--
 SPDX-FileCopyrightText: 2019-Present Christian Kußowski
 SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+SPDX-FileCopyrightText: 2026 IMFX TECH LTDA
 
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-[FluffyChat](https://fluffy.chat) is an open source, nonprofit and cute [[matrix](https://matrix.org)] client written in [Flutter](https://flutter.dev). The goal of the app is to create an easy to use instant messenger which is open source and accessible for everyone.
+# Neu App
 
-### Links:
+Mensageiro [Matrix](https://matrix.org) da Neurama, feito em [Flutter](https://flutter.dev). É um fork do [FluffyChat](https://github.com/krille-chan/fluffychat) com a identidade visual Neurama, tradução PT-BR completa e configuração para os servidores da Neurama/IMFxTech.
 
-- 🌐 [[Weblate] Translate FluffyChat into your language](https://hosted.weblate.org/projects/fluffychat/)
-- 🌍 [[m] Join the community](https://matrix.to/#/#fluffy-space:matrix.org)
-- 📰 [[Mastodon] Get updates on social media](https://troet.cafe/@krille)
-- 💝 [[Liberapay] Support FluffyChat development](https://de.liberapay.com/KrilleChritzelius)
+Roda em Android, iOS/iPadOS, macOS, Linux, Windows e Web. É publicado na **Google Play**, na **App Store** (TestFlight), na **Mac App Store** e como `.dmg` notarizado.
 
-<a href='https://ko-fi.com/krille' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi5.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+| | |
+|---|---|
+| Repositório oficial | `neurama-organizacao/neurama-app` (desde 07/12/2026) |
+| Nome exibido | Neu App |
+| Android | `com.imfxtech.chat` |
+| iOS | `com.imfxtech.chat`, `com.imfxtech.chat.Share`, `com.imfxtech.chat.NotificationService` |
+| macOS | `com.imfxtech.chat` |
+| App Group | `group.com.imfxtech.chat` |
+| Time Apple | `Q9FX293J5N` |
+| Versão | linha `version:` do `pubspec.yaml` (`X.Y.Z+build`) |
+| Flutter | `.tool_versions.yaml` |
 
-### Screenshots:
+> Os IDs continuam `com.imfxtech.chat` de propósito. Assim as mesmas fichas das lojas recebem as atualizações e os certificados e profiles atuais continuam valendo. Não os troque.
+>
+> Os repos `marcelofmatos/imfxtech-chat` e `neurama-organizacao/imfxtech-chat` estão arquivados. As GitHub Releases até a v1.1.6 ficaram em `marcelofmatos/imfxtech-chat`.
 
-<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_mobile.png?raw=true" height="300">
-<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_desktop.png?raw=true" height="300">
+## Arquitetura
 
-# Features
+```mermaid
+flowchart LR
+    subgraph Dispositivo["Dispositivo do usuário"]
+        App["Neu App<br/>Flutter + matrix-dart-sdk"]
+        NSE["Notification Service Extension<br/>iOS"]
+        Share["Share Extension<br/>iOS"]
+        App --- NSE
+        App --- Share
+    end
 
-- 📩 Send all kinds of messages, images and files
-- 🤙 Video calls with Matrix RTC
-- 🎙️ Voice messages
-- 📍 Location sharing
-- 🔔 Push notifications
-- 💬 Unlimited private and public group chats
-- 📣 Public channels with thousands of participants
-- 🛠️ Feature rich group moderation including all matrix features
-- 🔍 Discover and join public groups
-- 🎨 Material You design
-- 😄 Custom emotes and stickers
-- 🌌 Spaces
-- 🔐 End to end encryption
-- 🔒 Encrypted chat backup
-- 😀 Emoji verification & cross signing
-... and much more.
+    subgraph Servidor["Servidor Matrix"]
+        Synapse["Synapse<br/>homeserver"]
+        Emojis["Sala de emojis<br/>#emojis"]
+    end
 
+    subgraph Push["Notificações push"]
+        Sygnal["Sygnal<br/>push.imfxtech.com"]
+        FCM["Firebase Cloud Messaging<br/>projeto imfxtech-chat"]
+        APNs["Apple APNs"]
+    end
 
-# Installation
-
-Please visit the website for installation instructions:
-
-- https://fluffy.chat
-
-# Configuration and Mobile Device Management (MDM)
-
-FluffyChat supports configuration via MDM on Android&iOS (since v2.10.0) and via a config.json file on web. You can see the populated configuration for MDM on Android in this file under `/android/app/src/main/res/xml/app_restrictions.xml`.
-An example configuration can be found in the `config.sample.json` file.
-
-# How to build
-
-1. To build FluffyChat you need [Flutter](https://flutter.dev) and [Rust](https://www.rust-lang.org/tools/install)
-
-2. Clone the repo:
+    App -- "Client-Server API (HTTPS)" --> Synapse
+    Synapse --- Emojis
+    Synapse -- "push gateway" --> Sygnal
+    Sygnal -- "service account" --> FCM
+    FCM -- "Android" --> App
+    FCM -- "chave APNs" --> APNs
+    APNs -- "iOS" --> NSE
 ```
-git clone https://github.com/krille-chan/fluffychat.git
-cd fluffychat
+
+- O app conversa com o homeserver Matrix pela Client-Server API. Toda a criptografia ponta a ponta (vodozemac) roda no dispositivo.
+- O push sai do Synapse e passa pelo Sygnal (`pushNotificationsGatewayUrl`) até o Firebase. O Firebase entrega no Android direto e no iOS via APNs.
+- Os pacotes de emoji da sala do servidor ficam ativos por padrão (`defaultEmoteRoomAlias`, ver [docs/SALA_DE_EMOJIS.md](docs/SALA_DE_EMOJIS.md)).
+
+### Configuração
+
+Os valores padrão estão em `lib/config/setting_keys.dart` e `lib/config/app_config.dart`. Também dá para sobrescrevê-los assim:
+
+- **Web:** servindo um `config.json` ao lado do app. O modelo é o [config.sample.json](config.sample.json), e só os valores que você quiser mudar precisam entrar.
+- **Android/iOS (MDM):** as chaves gerenciadas ficam em `android/app/src/main/res/xml/app_restrictions.xml`.
+
+## Fluxo de publicação
+
+Publicar é **manual**: alguém dispara o workflow [`release-and-build.yml`](.github/workflows/release-and-build.yml) com o tipo de bump. O workflow é a fonte da verdade. Se algum doc o contradisser, vale o workflow.
+
+```mermaid
+flowchart TD
+    Gatilho["workflow_dispatch<br/>bump = patch, minor ou major"] --> Bump["bump-version<br/>scripts/bump_version.py<br/>commit, tag vX.Y.Z, push na main"]
+
+    Bump --> Android["build-android<br/>APK + AAB assinados"]
+    Bump --> IOS["build-ios<br/>IPA assinado"]
+    Bump --> Mac["build-macos<br/>.dmg Developer ID"]
+    Bump --> MacStore["build-macos-store<br/>.pkg Mac App Store"]
+
+    Android --> Play["Google Play<br/>track internal, draft"]
+    IOS --> TF["TestFlight<br/>xcrun altool"]
+    Mac --> Notary["Notarização Apple<br/>scripts/notarize-dmg.sh"]
+    MacStore --> ASC["App Store Connect<br/>macOS"]
+
+    Android --> Release["create-release<br/>GitHub Release Neu App X.Y.Z"]
+    IOS --> Release
+    Notary -. "opcional" .-> Release
 ```
-3. Choose your target platform below and enable support for it.
-3.1 If you want, enable Googles Firebase Cloud Messaging:
 
-`./scripts/add-firebase-messaging.sh`
+1. **Disparar** (só com pedido explícito, ver [AGENTS.md](AGENTS.md)):
 
-4. Debug with: `flutter run`
+   ```bash
+   gh run list -R neurama-organizacao/neurama-app -w release-and-build.yml -L 3   # nada em andamento?
+   gh workflow run release-and-build.yml -R neurama-organizacao/neurama-app --ref main -f bump=patch
+   ```
 
-### Android
+2. **`bump-version`** soma 1 ao build number sempre, e as lojas rejeitam build repetido. Por isso nunca edite `version:` nem crie tag `v*` à mão.
+3. **Builds e uploads:**
+   - O upload na Play é só aviso: se falhar, não bloqueia a release.
+   - O `.dmg` não bloqueia a release.
+   - O `.pkg` da Mac App Store fica só como artefato do run.
+4. **`create-release`** anexa `neu-app-X.Y.Z.apk`, o `.ipa` e o `neu-app-X.Y.Z-macos.dmg`.
+5. **Depois do CI** ainda falta mandar para revisão na App Store/Mac App Store e promover na Play Console. Esses passos são manuais.
 
-* Build with: `flutter build apk`
+### Secrets
 
-### iOS / iPadOS
+Ficam em *Settings → Secrets and variables → Actions*. Cada passo só assina ou envia se os seus secrets existirem; sem eles, o build sai sem assinatura.
 
-* Have a Mac with Xcode installed, and set up for Xcode-managed app signing
-* If you want automatic app installation to connected devices, make sure you have Apple Configurator installed, with the Automation Tools (`cfgutil`) enabled
-* Set a few environment variables
-    * FLUFFYCHAT_NEW_TEAM: the Apple Developer team that your certificates should live under
-    * FLUFFYCHAT_NEW_GROUP: the group you want App IDs and such to live under (ie: com.example.fluffychat)
-    * FLUFFYCHAT_INSTALL_IPA: set to `1` if you want the IPA to be deployed to connected devices after building, otherwise unset
-* Run `./scripts/build-ios.sh`
+| Destino | Secrets |
+|---|---|
+| Android / Play | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `PLAY_STORE_JSON_KEY` (e a variável opcional `PLAY_RELEASE_STATUS`, padrão `draft`) |
+| API App Store Connect | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT` (`.p8` em base64) |
+| iOS | `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_{APP,SHARE,NOTIFICATION}_BASE64`, `IOS_TEAM_ID` |
+| macOS `.dmg` | `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD` |
+| Mac App Store | `MACOS_APPSTORE_CERTIFICATE_P12_BASE64`, `MACOS_APPSTORE_CERTIFICATE_PASSWORD`, `MACOS_INSTALLER_CERTIFICATE_P12_BASE64`, `MACOS_INSTALLER_CERTIFICATE_PASSWORD`, `MACOS_PROVISIONING_PROFILE_STORE_BASE64` |
 
-### Web
+Os certificados e profiles vencem entre **out/2027** (iOS) e **dez/2027** (Developer ID). Para gerar ou renovar, veja os docs abaixo. Nenhum arquivo de assinatura vai para o git.
 
-* Build with:
+### Docs de publicação
+
+- [docs/ARQUITETURA-PUBLICACAO-IOS.md](docs/ARQUITETURA-PUBLICACAO-IOS.md): onde fica cada peça do iOS, com diagramas.
+- [docs/IOS_RELEASE_SIGNING.md](docs/IOS_RELEASE_SIGNING.md): certificado, App IDs e provisioning profiles.
+- [docs/MACOS_RELEASE.md](docs/MACOS_RELEASE.md): `.dmg` com Developer ID e notarização.
+- [docs/MACOS_APPSTORE_RELEASE.md](docs/MACOS_APPSTORE_RELEASE.md): `.pkg` para a Mac App Store.
+- [AGENTS.md](AGENTS.md): regras de versão, PR e publicação, armadilhas conhecidas.
+
+## Desenvolvimento
+
+Pré-requisitos:
+- [Flutter](https://flutter.dev), na versão do `.tool_versions.yaml`;
+- [Rust](https://www.rust-lang.org/tools/install), para o vodozemac;
+- no iOS/macOS, Xcode.
+
 ```bash
-./scripts/prepare-web.sh # To install Vodozemac
-flutter build web --release
+git clone https://github.com/neurama-organizacao/neurama-app.git
+cd neurama-app
+flutter pub get
+flutter run
 ```
 
-* Optionally configure by serving a `config.json` at the same path as fluffychat.
-  An example can be found at `config.sample.json`. All values there are optional.
-  **Please only the values, you really need**. If you e.g. only want
-  to change the default homeserver, then only modify the `defaultHomeserver` key.
+- Web: `./scripts/prepare-web.sh && flutter build web --release`
+- Linux: instale `libjsoncpp-dev libsecret-1-dev libwebkit2gtk-4.1-dev lld` e rode `flutter build linux --release`
+- Builds de release assinados saem **só pelo CI**, a partir de `main`.
 
-### Desktop (Linux, Windows, macOS)
+### Checagens de PR
 
-* Enable Desktop support in Flutter: https://flutter.dev/desktop
-
-#### Install custom dependencies (Linux)
+O PR contra `main` precisa passar no [`integrate.yaml`](.github/workflows/integrate.yaml). Antes de abrir o PR, rode localmente:
 
 ```bash
-sudo apt install libjsoncpp1 libsecret-1-dev libsecret-1-0 librhash0 libwebkit2gtk-4.0-dev lld
+reuse lint
+dart format lib/ test/ --set-exit-if-changed
+flutter analyze
+flutter test
 ```
 
-* Build with one of these:
+A lista completa está no job `code_tests` e no [AGENTS.md](AGENTS.md). Regras do PR:
+- branch `tipo/slug`;
+- commits em Conventional Commits, em português;
+- arquivo novo com cabeçalho SPDX;
+- merge só por humano.
+
+### Testes de integração
+
+Precisam de Docker (sobe um Synapse local):
+
 ```bash
-flutter build linux --release
-flutter build windows --release
-flutter build macos --release
-```
-
-## How to run integration tests
-
-You need to have docker installed locally! Run the preparation script before every test run:
-
-```sh
 ./scripts/prepare_integration_test.sh
+./scripts/run_integration_test.sh
 ```
 
-Then run all tests with:
+## Licença e créditos
 
-```sh
-flutter test integration_test/mobile_test.dart
-```
+AGPL-3.0-or-later. As licenças de terceiros estão em [LICENSES/](LICENSES) e o mapeamento em [REUSE.toml](REUSE.toml). As fontes Nohemi e Red Hat são OFL-1.1.
 
-
-# Special thanks
-
-* <a href="https://github.com/fabiyamada">Fabiyamada</a> is a graphics designer and has made the fluffychat logo and the banner. Big thanks for her great designs.
-
-* Also thanks to all translators and testers! With your help, fluffychat is now available in more than 12 languages.
-
-* The Matrix Foundation for making and maintaining the [emoji translations](https://github.com/matrix-org/matrix-spec/blob/main/data-definitions/sas-emoji.json) used for emoji verification, licensed Apache 2.0
-
-* Special thanks to MTRNord, Sorunome and Advocatux.
+Baseado no [FluffyChat](https://github.com/krille-chan/fluffychat), de Christian Kußowski e colaboradores. Agradecimentos ao projeto original, aos tradutores e à Matrix Foundation pelas [traduções de emoji](https://github.com/matrix-org/matrix-spec/blob/main/data-definitions/sas-emoji.json) da verificação (Apache-2.0).

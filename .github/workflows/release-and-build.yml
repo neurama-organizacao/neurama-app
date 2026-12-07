@@ -122,11 +122,11 @@ jobs:
           NEW_VERSION: ${{ needs.bump-version.outputs.version }}
         run: |
           mv build/app/outputs/apk/release/app-release.apk \
-             "build/app/outputs/apk/release/imfxtech-chat-$NEW_VERSION.apk"
+             "build/app/outputs/apk/release/neu-app-$NEW_VERSION.apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: imfxtech-chat-android
-          path: build/app/outputs/apk/release/imfxtech-chat-*.apk
+          name: neu-app-android
+          path: build/app/outputs/apk/release/neu-app-*.apk
 
       # The .aab is always kept as an artifact: Google Play only accepts API
       # uploads after the first bundle was uploaded by hand in the Play Console.
@@ -136,11 +136,11 @@ jobs:
         run: |
           flutter build appbundle --release
           cp build/app/outputs/bundle/release/app-release.aab \
-             "build/app/outputs/bundle/release/imfxtech-chat-$NEW_VERSION.aab"
+             "build/app/outputs/bundle/release/neu-app-$NEW_VERSION.aab"
       - uses: actions/upload-artifact@v7
         with:
-          name: imfxtech-chat-android-aab
-          path: build/app/outputs/bundle/release/imfxtech-chat-*.aab
+          name: neu-app-android-aab
+          path: build/app/outputs/bundle/release/neu-app-*.aab
 
       # --- Google Play upload (used once PLAY_STORE_JSON_KEY exists, see docs/GOOGLE_PLAY_PUBLISHING.md) ---
       - name: Check Google Play signing secret
@@ -268,7 +268,7 @@ jobs:
         if: steps.signing.outputs.enabled == 'true'
         env:
           NEW_VERSION: ${{ needs.bump-version.outputs.version }}
-        run: mv build/ios/ipa/*.ipa "build/ios/ipa/imfxtech-chat-$NEW_VERSION.ipa"
+        run: mv build/ios/ipa/*.ipa "build/ios/ipa/neu-app-$NEW_VERSION.ipa"
       - name: Upload to TestFlight
         if: steps.signing.outputs.enabled == 'true'
         env:
@@ -281,7 +281,7 @@ jobs:
           mkdir -p ~/.private_keys
           echo "$ASC_KEY_CONTENT" | base64 -d > ~/.private_keys/AuthKey_$ASC_KEY_ID.p8
           xcrun altool --upload-app --type ios \
-            -f "build/ios/ipa/imfxtech-chat-$NEW_VERSION.ipa" \
+            -f "build/ios/ipa/neu-app-$NEW_VERSION.ipa" \
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID"
 
@@ -297,12 +297,12 @@ jobs:
           mkdir -p build/ios/ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
           cd build/ios/ipa
-          zip -r "imfxtech-chat-$NEW_VERSION-unsigned.ipa" Payload
+          zip -r "neu-app-$NEW_VERSION-unsigned.ipa" Payload
 
       - uses: actions/upload-artifact@v7
         with:
-          name: imfxtech-chat-ios
-          path: build/ios/ipa/imfxtech-chat-*.ipa
+          name: neu-app-ios
+          path: build/ios/ipa/neu-app-*.ipa
 
   build-macos:
     needs: bump-version
@@ -388,8 +388,8 @@ jobs:
           mkdir -p build/macos/dmg/staging
           cp -R "$APP_PATH" build/macos/dmg/staging/
           ln -s /Applications build/macos/dmg/staging/Applications
-          hdiutil create -volname "IMFxTech Chat" -srcfolder build/macos/dmg/staging \
-            -ov -format UDZO "build/macos/dmg/imfxtech-chat-$NEW_VERSION-macos.dmg"
+          hdiutil create -volname "Neu App" -srcfolder build/macos/dmg/staging \
+            -ov -format UDZO "build/macos/dmg/neu-app-$NEW_VERSION-macos.dmg"
 
       - name: Sign and notarize DMG
         if: steps.signing.outputs.enabled == 'true'
@@ -399,7 +399,7 @@ jobs:
           ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
           NEW_VERSION: ${{ needs.bump-version.outputs.version }}
         run: |
-          DMG="build/macos/dmg/imfxtech-chat-$NEW_VERSION-macos.dmg"
+          DMG="build/macos/dmg/neu-app-$NEW_VERSION-macos.dmg"
           codesign --force --timestamp --sign "$SIGNING_IDENTITY" "$DMG"
           mkdir -p ~/.private_keys
           echo "$ASC_KEY_CONTENT" | base64 -d > ~/.private_keys/AuthKey_$ASC_KEY_ID.p8
@@ -408,8 +408,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: imfxtech-chat-macos
-          path: build/macos/dmg/imfxtech-chat-*-macos.dmg
+          name: neu-app-macos
+          path: build/macos/dmg/neu-app-*-macos.dmg
       - name: Clean up signing material
         if: always() && steps.signing.outputs.enabled == 'true'
         run: |
@@ -517,7 +517,7 @@ jobs:
           mkdir -p build/macos/pkg
           productbuild --component "$APP_PATH" /Applications \
             --sign "$INSTALLER_IDENTITY" \
-            "build/macos/pkg/imfxtech-chat-$NEW_VERSION-macos-appstore.pkg"
+            "build/macos/pkg/neu-app-$NEW_VERSION-macos-appstore.pkg"
       - name: Upload to App Store Connect
         if: steps.signing.outputs.enabled == 'true'
         env:
@@ -529,7 +529,7 @@ jobs:
           mkdir -p ~/.private_keys
           echo "$ASC_KEY_CONTENT" | base64 -d > ~/.private_keys/AuthKey_$ASC_KEY_ID.p8
           xcrun altool --upload-app --type macos \
-            -f "build/macos/pkg/imfxtech-chat-$NEW_VERSION-macos-appstore.pkg" \
+            -f "build/macos/pkg/neu-app-$NEW_VERSION-macos-appstore.pkg" \
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID"
 
@@ -539,8 +539,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: steps.signing.outputs.enabled == 'true'
         with:
-          name: imfxtech-chat-macos-appstore
-          path: build/macos/pkg/imfxtech-chat-*-appstore.pkg
+          name: neu-app-macos-appstore
+          path: build/macos/pkg/neu-app-*-appstore.pkg
       - name: Clean up signing material
         if: always() && steps.signing.outputs.enabled == 'true'
         run: |
@@ -561,16 +561,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: imfxtech-chat-android
+          name: neu-app-android
           path: dist
       - uses: actions/download-artifact@v8
         with:
-          name: imfxtech-chat-ios
+          name: neu-app-ios
           path: dist
       - uses: actions/download-artifact@v8
         if: needs.build-macos.result == 'success'
         with:
-          name: imfxtech-chat-macos
+          name: neu-app-macos
           path: dist
       - name: Create GitHub Release
         env:
@@ -588,7 +588,7 @@ jobs:
             IOS_NOTE="iOS build is unsigned (--no-codesign) — needs an Apple Developer certificate/provisioning profile to install on a real device. Android APK is signed with our release keystore and ready to install."
           fi
           NOTES="$IOS_NOTE"
-          ASSETS=(dist/imfxtech-chat-"$NEW_VERSION".apk dist/imfxtech-chat-"$NEW_VERSION"*.ipa)
+          ASSETS=(dist/neu-app-"$NEW_VERSION".apk dist/neu-app-"$NEW_VERSION"*.ipa)
           if [ "$MACOS_RESULT" = "success" ]; then
             if [ "$MACOS_SIGNED" = "true" ]; then
               MACOS_NOTE="macOS .dmg is signed with Developer ID and notarized by Apple."
@@ -596,11 +596,11 @@ jobs:
               MACOS_NOTE="macOS .dmg is not signed with Developer ID nor notarized — Gatekeeper blocks the first launch (right-click > Open to bypass)."
             fi
             NOTES="$NOTES"$'\n\n'"$MACOS_NOTE"
-            ASSETS+=(dist/imfxtech-chat-"$NEW_VERSION"-macos.dmg)
+            ASSETS+=(dist/neu-app-"$NEW_VERSION"-macos.dmg)
           fi
           gh release create "$NEW_TAG" \
             "${ASSETS[@]}" \
             --repo "$REPO" \
-            --title "IMFxTech Chat $NEW_VERSION" \
+            --title "Neu App $NEW_VERSION" \
             --generate-notes \
             --notes "$NOTES"

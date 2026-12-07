@@ -52,7 +52,7 @@ void main() {
     expect(workflow, contains('build-macos:'));
     expect(workflow, contains('flutter build macos --release'));
     expect(workflow, contains('hdiutil create'));
-    expect(workflow, contains(r'imfxtech-chat-$NEW_VERSION-macos.dmg'));
+    expect(workflow, contains(r'neu-app-$NEW_VERSION-macos.dmg'));
   });
 
   test(
