@@ -13,7 +13,13 @@ import 'flows/login_and_chat_backup.dart';
 import 'flows/multi_account.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // Animações em loop (ex.: NeuBot) impedem o pumpAndSettle de terminar.
+  setUp(() {
+    binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+  });
 
   // Without a limit, a hanging test blocks the CI job until it is cancelled.
   const t = Timeout(Duration(minutes: 4));
