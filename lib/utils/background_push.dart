@@ -288,7 +288,8 @@ class BackgroundPush {
         onNoDistribDialogDismissed: () {}, // TODO: Implement me
       ).registerAppWithDialog();
     } else {
-      for (final client in clients) {
+      // Cópia: um logout durante o await abaixo remove o client da lista.
+      for (final client in List.of(clients)) {
         Logs().d('SetupPush for Client ${client.clientName}');
         if (client.onLoginStateChanged.value != LoginState.loggedIn ||
             !PlatformInfos.isMobile ||
