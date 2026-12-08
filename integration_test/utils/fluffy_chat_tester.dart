@@ -101,6 +101,19 @@ extension type FluffyChatTester(WidgetTester tester) {
 
   Future<void> goBack() => tapOn(find.byTooltip('Back'));
 
+  /// O Android fecha o teclado de forma assíncrona. Enquanto ele está aberto,
+  /// botões abaixo dos campos (ex.: login_button) ficam fora da área visível
+  /// e o toque seguinte erra o alvo. Os pedidos de mostrar/esconder chegam
+  /// atrasados, então espera o teclado ficar fechado por 500ms seguidos.
+  Future<void> _waitForKeyboardToClose() async {
+    final end = DateTime.now().add(const Duration(seconds: 5));
+    var closedFrames = 0;
+    while (closedFrames < 5 && DateTime.now().isBefore(end)) {
+      await _pump(const Duration(milliseconds: 100));
+      closedFrames = tester.view.viewInsets.bottom > 0 ? 0 : closedFrames + 1;
+    }
+  }
+
   Future<void> enterText(
     Object object,
     String text, {
@@ -112,6 +125,7 @@ extension type FluffyChatTester(WidgetTester tester) {
     _print('⌨️ Enter "$text" into "$object"');
     await tester.enterText(finder, text);
     FocusManager.instance.primaryFocus?.unfocus();
+    await _waitForKeyboardToClose();
     if (pumpAndSettle) await _settle();
   }
 

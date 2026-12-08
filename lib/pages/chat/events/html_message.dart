@@ -669,8 +669,10 @@ class _CollapsibleTextState extends State<_CollapsibleText> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final collapsedMaxHeight =
-        (widget.maxLines * widget.fontSize * 1.45).clamp(180.0, 380.0);
+    final collapsedMaxHeight = (widget.maxLines * widget.fontSize * 1.45).clamp(
+      180.0,
+      380.0,
+    );
     final richText = Text.rich(
       widget.span,
       style: widget.style,

@@ -74,51 +74,49 @@ class LoginScaffold extends StatelessWidget {
                     const SizedBox(height: 16),
                     Expanded(
                       child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(
-                                AppConfig.borderRadius,
-                              ),
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: isDark
-                                      ? Colors.black.withValues(alpha: 0.35)
-                                      : NeuramaPalette.jacaranda.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                  blurRadius: 32,
-                                  offset: const Offset(0, 12),
-                                ),
-                              ],
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 16.0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppConfig.borderRadius,
                             ),
-                            child: Material(
-                              color: isDark
-                                  ? NeuramaPalette.jacarandaSurface
-                                  : NeuramaPalette.pureWhite,
-                              borderRadius: BorderRadius.circular(
-                                AppConfig.borderRadius,
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: isDark
+                                    ? Colors.black.withValues(alpha: 0.35)
+                                    : NeuramaPalette.jacaranda.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                blurRadius: 32,
+                                offset: const Offset(0, 12),
                               ),
-                              clipBehavior: Clip.hardEdge,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 460,
-                                  maxHeight: 660,
-                                ),
-                                child: Scaffold(
-                                  key: const Key('LoginScaffold'),
-                                  backgroundColor: isDark
-                                      ? NeuramaPalette.jacarandaSurface
-                                      : NeuramaPalette.pureWhite,
-                                  resizeToAvoidBottomInset: false,
-                                  appBar: appBar,
-                                  body: SafeArea(child: body),
-                                  bottomNavigationBar: bottomNavigationBar,
-                                ),
+                            ],
+                          ),
+                          child: Material(
+                            color: isDark
+                                ? NeuramaPalette.jacarandaSurface
+                                : NeuramaPalette.pureWhite,
+                            borderRadius: BorderRadius.circular(
+                              AppConfig.borderRadius,
+                            ),
+                            clipBehavior: Clip.hardEdge,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: 460,
+                                maxHeight: 660,
+                              ),
+                              child: Scaffold(
+                                key: const Key('LoginScaffold'),
+                                backgroundColor: isDark
+                                    ? NeuramaPalette.jacarandaSurface
+                                    : NeuramaPalette.pureWhite,
+                                resizeToAvoidBottomInset: false,
+                                appBar: appBar,
+                                body: SafeArea(child: body),
+                                bottomNavigationBar: bottomNavigationBar,
                               ),
                             ),
                           ),

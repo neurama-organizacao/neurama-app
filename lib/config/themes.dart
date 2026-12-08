@@ -190,10 +190,7 @@ abstract class FluffyThemes {
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: focusedInputBorder,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.all(14),
       ),
       chipTheme: ChipThemeData(
         showCheckmark: false,

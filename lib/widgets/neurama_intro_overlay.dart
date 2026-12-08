@@ -117,7 +117,8 @@ class _NeuramaIntroOverlayState extends State<NeuramaIntroOverlay>
 
               // Captura a posição real do wordmark do cabeçalho logo antes do voo de pouso
               if (t >= 0.74 && _morphTargetRect == null) {
-                _morphTargetRect = NeuramaWordmarkRegistry.findVisibleTargetRect();
+                _morphTargetRect =
+                    NeuramaWordmarkRegistry.findVisibleTargetRect();
               }
 
               final flyP = _interval(t, 0.78, 0.98, Curves.easeInOutCubic);
@@ -154,7 +155,8 @@ class _NeuramaIntroOverlayState extends State<NeuramaIntroOverlay>
                     final ls = logoW / NeuramaLogoGeometry.viewBoxWidth;
                     final dotSize = 112.0 * NeuramaLogoGeometry.isc * ls;
                     final dotLeft =
-                        logoLeft + (42.49 - 8.09) * NeuramaLogoGeometry.isc * ls;
+                        logoLeft +
+                        (42.49 - 8.09) * NeuramaLogoGeometry.isc * ls;
                     final dotTop =
                         logoTop + (200.53 - 8.0) * NeuramaLogoGeometry.isc * ls;
 
@@ -167,7 +169,12 @@ class _NeuramaIntroOverlayState extends State<NeuramaIntroOverlay>
                     final startTop = (vh - startSize) / 2 - 18;
 
                     // Fases de animação (idênticas ao HUB)
-                    final glideP = _interval(t, 0.30, 0.50, Curves.easeInOutCubic);
+                    final glideP = _interval(
+                      t,
+                      0.30,
+                      0.50,
+                      Curves.easeInOutCubic,
+                    );
                     final neuLeft = startLeft + (dotLeft - startLeft) * glideP;
                     final neuTop = startTop + (dotTop - startTop) * glideP;
                     final neuSize = startSize + (dotSize - startSize) * glideP;
@@ -196,7 +203,8 @@ class _NeuramaIntroOverlayState extends State<NeuramaIntroOverlay>
 
                     // Texto de status inicial (some antes do glide)
                     final statusOpacity =
-                        (1.0 - _interval(t, 0.28, 0.35, Curves.easeOut)) * bgOpacity;
+                        (1.0 - _interval(t, 0.28, 0.35, Curves.easeOut)) *
+                        bgOpacity;
                     // Tagline oficial abaixo do wordmark (some quando o wordmark decola pro cabeçalho)
                     final tagIn = _interval(t, 0.58, 0.70, Curves.easeOutCubic);
                     final tagOut = _interval(t, 0.75, 0.84, Curves.easeOut);
@@ -255,10 +263,7 @@ class _NeuramaIntroOverlayState extends State<NeuramaIntroOverlay>
                             height: neuSize,
                             child: Opacity(
                               opacity: neuOpacity,
-                              child: NeuBot(
-                                state: neuState,
-                                size: neuSize,
-                              ),
+                              child: NeuBot(state: neuState, size: neuSize),
                             ),
                           ),
 

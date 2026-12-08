@@ -167,7 +167,9 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                                 icon: const Icon(Icons.edit_outlined, size: 16),
                                 label: Text(
                                   controller.searchServer ??
-                                      Matrix.of(context).client.homeserver!.host,
+                                      Matrix.of(
+                                        context,
+                                      ).client.homeserver!.host,
                                   maxLines: 2,
                                 ),
                               )

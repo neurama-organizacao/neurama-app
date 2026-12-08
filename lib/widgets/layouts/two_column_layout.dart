@@ -32,7 +32,9 @@ class _TwoColumnLayoutState extends State<TwoColumnLayout> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final railWidth = widget.hasNavigationRail ? FluffyThemes.navRailWidth : 0.0;
+    final railWidth = widget.hasNavigationRail
+        ? FluffyThemes.navRailWidth
+        : 0.0;
     const minColWidth = 240.0;
     final maxColWidth = (screenWidth - railWidth - 360.0).clamp(
       minColWidth,

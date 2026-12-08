@@ -46,7 +46,19 @@ class _NeuBotState extends State<NeuBot> with SingleTickerProviderStateMixin {
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 4200),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Com reduce-motion o ticker fica parado, senão o app nunca "assenta"
+    // (pumpAndSettle dos testes de integração estoura o tempo).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override

@@ -24,9 +24,8 @@ extension on FluffyChatTester {
     await login(username: user2Name, password: user2Pw);
     await initCryptoIdentity(username: user2Name);
 
-    // Logout user 2
-    await tapOn(Key('accounts_and_settings_buttons'));
-    await tapOn(user2Name);
+    // Logout user 2 (o login deixa a conta nova ativa; tocar na conta ativa
+    // abre o diálogo de bundles, então não é preciso selecioná-la)
     await tapOn(Key('accounts_and_settings_buttons'));
     await tapOn('Settings');
     await scrollUntilVisible('Logout');

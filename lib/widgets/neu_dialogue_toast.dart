@@ -90,7 +90,7 @@ void showNeuDialogueToast({
   }
 
   late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason>
-      controller;
+  controller;
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
   controller = messenger.showSnackBar(
@@ -101,7 +101,7 @@ void showNeuDialogueToast({
       backgroundColor: Colors.transparent,
       elevation: 0,
       padding: EdgeInsets.zero,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+      margin: const EdgeInsets.only(left: 12, right: 12, bottom: 14),
       content: _NeuDialogueCard(
         message: message,
         neuState: neuState,
@@ -156,9 +156,7 @@ class _NeuDialogueCardState extends State<_NeuDialogueCard>
     final curved = CurvedAnimation(parent: _anim, curve: Curves.easeOutBack);
     _scale = Tween<double>(begin: 0.92, end: 1.0).animate(curved);
     _slide = Tween<Offset>(
-      begin: widget.showMascot
-          ? const Offset(0, 0.24)
-          : const Offset(-0.08, 0),
+      begin: widget.showMascot ? const Offset(0, 0.24) : const Offset(-0.08, 0),
       end: Offset.zero,
     ).animate(curved);
     _anim.forward();
@@ -190,9 +188,7 @@ class _NeuDialogueCardState extends State<_NeuDialogueCard>
       position: _slide,
       child: ScaleTransition(
         scale: _scale,
-        alignment: widget.showMascot
-            ? Alignment.bottomLeft
-            : Alignment.topLeft,
+        alignment: widget.showMascot ? Alignment.bottomLeft : Alignment.topLeft,
         child: Row(
           crossAxisAlignment: widget.showMascot
               ? CrossAxisAlignment.end
