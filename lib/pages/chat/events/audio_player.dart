@@ -9,9 +9,11 @@ import 'dart:io';
 import 'package:async/async.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
+import 'package:fluffychat/utils/ogg_caf_playback.dart';
 import 'package:fluffychat/utils/url_launcher.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
@@ -149,6 +151,7 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
       ?..stop()
       ..dispose();
     File? file;
+    var isConvertedCaf = false;
     MatrixFile? matrixFile;
 
     setState(() => status = AudioPlayerStatus.downloading);
@@ -178,17 +181,29 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
 
         await file.writeAsBytes(matrixFile.bytes);
 
-        if (Platform.isIOS &&
-            matrixFile.mimeType.toLowerCase() == 'audio/ogg') {
+        if (OggCafPlayback.needsConversion(
+          isIOS: Platform.isIOS,
+          mimeType: matrixFile.mimeType,
+        )) {
           Logs().v('Convert ogg audio file for iOS...');
-          final convertedFile = File('${file.path}.caf');
+          final legacyFile = File(OggCafPlayback.legacyCachePath(file.path));
+          if (await legacyFile.exists()) {
+            await legacyFile.delete().catchError((_) => legacyFile);
+          }
+          final convertedFile = File(OggCafPlayback.cachePath(file.path));
           if (await convertedFile.exists() == false) {
-            await OggCafConverter().convertOggToCaf(
-              input: file.path,
-              output: convertedFile.path,
-            );
+            try {
+              await OggCafConverter().convertOggToCaf(
+                input: file.path,
+                output: convertedFile.path,
+              );
+            } catch (_) {
+              if (await convertedFile.exists()) await convertedFile.delete();
+              rethrow;
+            }
           }
           file = convertedFile;
+          isConvertedCaf = true;
         }
       }
 
@@ -208,7 +223,9 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
 
     final audioPlayer = matrix.audioPlayer = AudioPlayer();
 
-    if (file != null) {
+    if (file != null && isConvertedCaf) {
+      if (!await _loadConvertedCaf(audioPlayer, file)) return;
+    } else if (file != null) {
       audioPlayer.setFilePath(file.path);
     } else {
       await audioPlayer.setAudioSource(
@@ -219,9 +236,59 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
     }
     if (!mounted) return;
 
-    audioPlayer.play().onError(
-      ErrorReporter(context, 'Unable to play audio message').onErrorCallback,
+    final errorReporter = ErrorReporter(
+      context,
+      'Unable to play audio message',
     );
+    audioPlayer.play().onError((Object e, s) {
+      // Acontece quando o usuário toca outro áudio enquanto este carrega.
+      if (e is PlayerInterruptedException) return;
+      errorReporter.onErrorCallback(e, s);
+    });
+  }
+
+  /// Carrega o CAF convertido de um Ogg/Opus (só iOS) e confere se ele é
+  /// tocável. Se não for, apaga o CAF do cache, avisa o usuário e devolve
+  /// false, em vez de deixar o player rodar mudo.
+  Future<bool> _loadConvertedCaf(AudioPlayer audioPlayer, File cafFile) async {
+    Duration? loadedDuration;
+    Object? error;
+    StackTrace? stackTrace;
+    try {
+      loadedDuration = await audioPlayer.setFilePath(cafFile.path);
+    } on PlayerInterruptedException {
+      // O usuário tocou outro áudio enquanto este carregava.
+      return false;
+    } catch (e, s) {
+      error = e;
+      stackTrace = s;
+    }
+    final expectedMs = widget.event.content
+        .tryGetMap<String, Object?>('info')
+        ?.tryGet<int>('duration');
+    if (error == null &&
+        OggCafPlayback.isPlausibleDuration(
+          loadedDuration,
+          expectedMs: expectedMs,
+        )) {
+      return true;
+    }
+    Logs().w(
+      'Converted voice message is not playable (duration: $loadedDuration, expected: $expectedMs ms)',
+      error,
+      stackTrace,
+    );
+    await cafFile.delete().catchError((_) => cafFile);
+    if (matrix.audioPlayer == audioPlayer) {
+      audioPlayer.dispose();
+      matrix.voiceMessageEventId.value = matrix.audioPlayer = null;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.of(context).oopsSomethingWentWrong)),
+      );
+    }
+    return false;
   }
 
   Future<void> _toggleSpeed() async {
