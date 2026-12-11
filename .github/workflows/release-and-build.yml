@@ -169,6 +169,10 @@ jobs:
           # "draft" while the app was never published (Play rejects anything
           # else on a draft app); set the repo variable to "completed" after.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          # A Play recusa o commit da edição ("Changes cannot be sent for review
+          # automatically") quando o app tem alterações que exigem envio manual.
+          # O build sobe e o envio para revisão é feito no Play Console.
+          changesNotSentForReview: true
       - name: Warn about failed Google Play upload
         if: steps.play_upload.outcome == 'failure'
         run: echo "::warning title=Google Play::Upload to Google Play failed; the GitHub Release is still created with the APK. Check the Play Console."
