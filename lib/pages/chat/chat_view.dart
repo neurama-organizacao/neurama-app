@@ -258,6 +258,26 @@ class ChatView extends StatelessWidget {
                         icon: Icon(Icons.call_outlined),
                         onPressed: controller.startOrJoinVideoCall,
                       ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: controller.displayChatDetailsColumn,
+                      builder: (context, isPanelOpen, _) {
+                        final isThreeCol = FluffyThemes.isThreeColumnMode(
+                          context,
+                        );
+                        final active = isThreeCol && isPanelOpen;
+                        return IconButton(
+                          tooltip: L10n.of(context).chatDetails,
+                          icon: Icon(
+                            active
+                                ? Icons.info_rounded
+                                : Icons.info_outline_rounded,
+                            color: active ? theme.colorScheme.primary : null,
+                          ),
+                          onPressed: () =>
+                              controller.openRoomInfoPanel(context),
+                        );
+                      },
+                    ),
                     ChatSettingsPopupMenu(controller.room, true),
                   ],
                 ],

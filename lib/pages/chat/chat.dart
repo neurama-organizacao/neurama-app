@@ -16,10 +16,10 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/enter_key_newline.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/room_info_panel.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
-import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
@@ -1765,11 +1765,47 @@ class ChatController extends State<ChatPageWithRoom>
 
   late final ValueNotifier<bool> _displayChatDetailsColumn;
 
+  ValueListenable<bool> get displayChatDetailsColumn =>
+      _displayChatDetailsColumn;
+
   Future<void> toggleDisplayChatDetailsColumn() async {
     await AppSettings.displayChatDetailsColumn.setItem(
       !_displayChatDetailsColumn.value,
     );
     _displayChatDetailsColumn.value = !_displayChatDetailsColumn.value;
+  }
+
+  void openRoomInfoPanel(BuildContext context) {
+    if (FluffyThemes.isThreeColumnMode(context)) {
+      toggleDisplayChatDetailsColumn();
+      return;
+    }
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: L10n.of(context).chatDetails,
+      barrierColor: Colors.black45,
+      transitionDuration: FluffyThemes.animationDuration,
+      pageBuilder: (dialogContext, _, _) => Align(
+        alignment: Alignment.centerRight,
+        child: SizedBox(
+          width: MediaQuery.sizeOf(dialogContext).width.clamp(280.0, 340.0),
+          height: double.infinity,
+          child: RoomInfoPanel(
+            controller: this,
+            closeOnNavigate: true,
+            onClose: () => Navigator.of(dialogContext).pop(),
+          ),
+        ),
+      ),
+      transitionBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            .animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+            ),
+        child: child,
+      ),
+    );
   }
 
   @override
@@ -1795,19 +1831,16 @@ class ChatController extends State<ChatPageWithRoom>
                     !displayChatDetailsColumn
                 ? const SizedBox(height: double.infinity, width: 0)
                 : Container(
-                    width: FluffyThemes.columnWidth,
+                    width: 312,
                     clipBehavior: Clip.hardEdge,
                     decoration: BoxDecoration(
                       border: Border(
                         left: BorderSide(width: 1, color: theme.dividerColor),
                       ),
                     ),
-                    child: ChatDetails(
-                      roomId: roomId,
-                      embeddedCloseButton: IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: toggleDisplayChatDetailsColumn,
-                      ),
+                    child: RoomInfoPanel(
+                      controller: this,
+                      onClose: toggleDisplayChatDetailsColumn,
                     ),
                   ),
           ),
