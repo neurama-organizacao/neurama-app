@@ -9,6 +9,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/audio_recording_config.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:flutter/foundation.dart';
@@ -64,19 +65,23 @@ class RecordingViewModelState extends State<RecordingViewModel> {
     setState(() {});
 
     try {
-      final codec =
-          !PlatformInfos
-                  .isIOS && // Blocked by https://github.com/llfbandit/record/issues/560
-              await audioRecorder.isEncoderSupported(AudioEncoder.opus)
-          ? AudioEncoder.opus
-          : AudioEncoder.aacLc;
-      fileName =
-          'voice_message_${DateTime.now().millisecondsSinceEpoch}.${codec.fileExtension}';
-      String? path;
-      if (!kIsWeb) {
-        final tempDir = await getTemporaryDirectory();
-        path = path_lib.join(tempDir.path, fileName);
-      }
+      final supportsOpus = await audioRecorder.isEncoderSupported(
+        AudioEncoder.opus,
+      );
+      final codec = AudioRecordingConfigHelper.primaryEncoder(
+        isApplePlatform: PlatformInfos.isCupertinoStyle,
+        supportsOpus: supportsOpus,
+      );
+      final configs = AudioRecordingConfigHelper.candidateConfigs(
+        primaryEncoder: codec,
+        bitRate: AppSettings.audioRecordingBitRate.value,
+        sampleRate: AppSettings.audioRecordingSamplingRate.value,
+        numChannels: AppSettings.audioRecordingNumChannels.value,
+        autoGain: AppSettings.audioRecordingAutoGain.value,
+        echoCancel: AppSettings.audioRecordingEchoCancel.value,
+        noiseSuppress: AppSettings.audioRecordingNoiseSuppress.value,
+      );
+      final tempDirPath = kIsWeb ? null : (await getTemporaryDirectory()).path;
 
       final result = await audioRecorder.hasPermission();
       if (result != true) {
@@ -90,17 +95,10 @@ class RecordingViewModelState extends State<RecordingViewModel> {
       }
       await WakelockPlus.enable();
 
-      await audioRecorder.start(
-        RecordConfig(
-          bitRate: AppSettings.audioRecordingBitRate.value,
-          sampleRate: AppSettings.audioRecordingSamplingRate.value,
-          numChannels: AppSettings.audioRecordingNumChannels.value,
-          autoGain: AppSettings.audioRecordingAutoGain.value,
-          echoCancel: AppSettings.audioRecordingEchoCancel.value,
-          noiseSuppress: AppSettings.audioRecordingNoiseSuppress.value,
-          encoder: codec,
-        ),
-        path: path ?? '',
+      await _startWithFallback(
+        audioRecorder: audioRecorder,
+        configs: configs,
+        tempDirPath: tempDirPath,
       );
       if (!mounted) return;
       setState(() => duration = Duration.zero);
@@ -121,6 +119,38 @@ class RecordingViewModelState extends State<RecordingViewModel> {
   void dispose() {
     _reset();
     super.dispose();
+  }
+
+  Future<void> _startWithFallback({
+    required AudioRecorder audioRecorder,
+    required List<RecordConfig> configs,
+    required String? tempDirPath,
+  }) async {
+    Object? lastError;
+    StackTrace? lastStack;
+    for (var i = 0; i < configs.length; i++) {
+      final config = configs[i];
+      final candidateFileName =
+          'voice_message_${DateTime.now().millisecondsSinceEpoch}.${config.encoder.fileExtension}';
+      final path = tempDirPath == null
+          ? ''
+          : path_lib.join(tempDirPath, candidateFileName);
+      try {
+        await audioRecorder.start(config, path: path);
+        fileName = candidateFileName;
+        return;
+      } catch (e, s) {
+        lastError = e;
+        lastStack = s;
+        if (i < configs.length - 1) {
+          Logs().w(
+            'Audio recording start failed (${config.encoder.name} @ ${config.sampleRate}Hz), trying fallback',
+            e,
+          );
+        }
+      }
+    }
+    Error.throwWithStackTrace(lastError!, lastStack!);
   }
 
   void _subscribe() {
