@@ -14,7 +14,6 @@ import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
-import 'package:fluffychat/utils/string_color.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -34,7 +33,9 @@ enum SpaceChildAction {
   leave,
 }
 
-enum SpaceActions { addChild, settings, leave }
+enum _SpaceQuickFilter { all, unread, people, rooms }
+
+enum SpaceActions { addChild, invite, newPrivateChat, settings, leave }
 
 class SpaceView extends StatefulWidget {
   final String spaceId;
@@ -57,6 +58,10 @@ class SpaceView extends StatefulWidget {
 class _SpaceViewState extends State<SpaceView> {
   final List<SpaceRoomsChunk$2> _discoveredChildren = [];
   final TextEditingController _filterController = TextEditingController();
+  _SpaceQuickFilter _quickFilter = _SpaceQuickFilter.all;
+  bool _favouritesCollapsed = false;
+  bool _peopleCollapsed = false;
+  bool _roomsCollapsed = false;
   String? _nextBatch;
   bool _noMoreRooms = false;
   bool _isLoading = false;
@@ -111,6 +116,15 @@ class _SpaceViewState extends State<SpaceView> {
     setState(() {
       _isLoading = true;
     });
+
+    unawaited(
+      room
+          .requestParticipants([Membership.join])
+          .then((_) {
+            if (mounted) setState(() {});
+          })
+          .catchError((_) {}),
+    );
 
     try {
       final hierarchy = await room.client.getSpaceHierarchy(
@@ -183,6 +197,12 @@ class _SpaceViewState extends State<SpaceView> {
       case SpaceActions.addChild:
         context.go('/rooms/newgroup?space_id=${widget.spaceId}');
         break;
+      case SpaceActions.invite:
+        context.push('/rooms/${widget.spaceId}/invite');
+        break;
+      case SpaceActions.newPrivateChat:
+        context.go('/rooms/newprivatechat');
+        break;
       case SpaceActions.leave:
         final confirmed = await showOkCancelAlertDialog(
           context: context,
@@ -195,9 +215,36 @@ class _SpaceViewState extends State<SpaceView> {
         if (!mounted) return;
         if (confirmed != OkCancelResult.ok) return;
 
+        final matrix = Matrix.of(context);
         final success = await showFutureLoadingDialog(
           context: context,
-          future: () async => await space?.leave(),
+          future: () async {
+            if (space == null) return;
+            if (space.membership != Membership.leave) {
+              try {
+                await space.leave();
+              } catch (e, s) {
+                Logs().w(
+                  'Leave space failed, attempting forget/cleanup anyway',
+                  e,
+                  s,
+                );
+                final msg = e.toString().toLowerCase();
+                final isGhostSpace =
+                    msg.contains('not_found') ||
+                    msg.contains('not in room') ||
+                    msg.contains('unknown room') ||
+                    msg.contains('404');
+                if (!isGhostSpace) rethrow;
+              }
+            }
+            try {
+              await space.forget();
+            } catch (e, s) {
+              Logs().w('Unable to forget space after leave', e, s);
+            }
+            await matrix.store.remove('spaces_history_cache${widget.spaceId}');
+          },
         );
         if (!mounted) return;
         if (success.error != null) return;
@@ -383,260 +430,641 @@ class _SpaceViewState extends State<SpaceView> {
                   .rateLimit(const Duration(seconds: 1)),
               builder: (context, snapshot) {
                 final filter = _filterController.text.trim().toLowerCase();
-                return CustomScrollView(
-                  slivers: [
-                    SliverAppBar(
-                      toolbarHeight: 72,
-                      floating: true,
-                      scrolledUnderElevation: 0,
-                      backgroundColor: Colors.transparent,
-                      automaticallyImplyLeading: false,
-                      title: TextField(
-                        controller: _filterController,
-                        onChanged: (_) => setState(() {}),
-                        textInputAction: TextInputAction.search,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: theme.colorScheme.secondaryContainer,
-                          border: OutlineInputBorder(
-                            borderSide: BorderSide.none,
-                            borderRadius: BorderRadius.circular(99),
+                final childRoomIds = _discoveredChildren
+                    .map((item) => item.roomId)
+                    .toSet();
+                final ownUserId = room.client.userID;
+                final spaceMemberIds = <String>{
+                  for (final member in room.getParticipants())
+                    if (member.membership == Membership.join &&
+                        member.id != ownUserId)
+                      member.id,
+                };
+                for (final item in _discoveredChildren) {
+                  final childRoom = room.client.getRoomById(item.roomId);
+                  if (childRoom == null ||
+                      childRoom.membership != Membership.join) {
+                    continue;
+                  }
+                  for (final member in childRoom.getParticipants()) {
+                    if (member.membership == Membership.join &&
+                        member.id != ownUserId) {
+                      spaceMemberIds.add(member.id);
+                    }
+                  }
+                }
+
+                final visibleChildren = _discoveredChildren.where((item) {
+                  final joinedRoom = room.client.getRoomById(item.roomId);
+                  final itemName =
+                      item.name ??
+                      item.canonicalAlias ??
+                      joinedRoom?.getLocalizedDisplayname() ??
+                      L10n.of(context).emptyChat;
+                  return itemName.toLowerCase().contains(filter);
+                }).toList();
+
+                final spaceDirectRooms = room.client.rooms.where((r) {
+                  if (r.isSpace ||
+                      !r.isDirectChat ||
+                      r.membership != Membership.join ||
+                      childRoomIds.contains(r.id)) {
+                    return false;
+                  }
+                  final dmUserId = r.directChatMatrixID;
+                  if (dmUserId == null || !spaceMemberIds.contains(dmUserId)) {
+                    return false;
+                  }
+                  return r.getLocalizedDisplayname().toLowerCase().contains(
+                    filter,
+                  );
+                }).toList();
+
+                bool matchesQuickFilter(Room? targetRoom, bool isDirect) {
+                  switch (_quickFilter) {
+                    case _SpaceQuickFilter.all:
+                      return true;
+                    case _SpaceQuickFilter.unread:
+                      return targetRoom != null &&
+                          (targetRoom.isUnread ||
+                              targetRoom.markedUnread ||
+                              targetRoom.notificationCount > 0);
+                    case _SpaceQuickFilter.people:
+                      return isDirect;
+                    case _SpaceQuickFilter.rooms:
+                      return !isDirect;
+                  }
+                }
+
+                final favouriteEntries =
+                    <({SpaceRoomsChunk$2? child, Room? dm})>[];
+                final directEntries =
+                    <({SpaceRoomsChunk$2? child, Room? dm})>[];
+                final roomEntries = <({SpaceRoomsChunk$2? child, Room? dm})>[];
+
+                for (final dm in spaceDirectRooms) {
+                  if (!matchesQuickFilter(dm, true)) continue;
+                  if (dm.isFavourite) {
+                    favouriteEntries.add((child: null, dm: dm));
+                  } else {
+                    directEntries.add((child: null, dm: dm));
+                  }
+                }
+                for (final item in visibleChildren) {
+                  final joinedRoom = room.client.getRoomById(item.roomId);
+                  final isJoined =
+                      joinedRoom != null &&
+                      joinedRoom.membership != Membership.leave;
+                  final isDirect = isJoined && joinedRoom.isDirectChat;
+                  if (!matchesQuickFilter(
+                    isJoined ? joinedRoom : null,
+                    isDirect,
+                  )) {
+                    continue;
+                  }
+                  if (isJoined && joinedRoom.isFavourite) {
+                    favouriteEntries.add((child: item, dm: null));
+                  } else if (isDirect) {
+                    directEntries.add((child: item, dm: null));
+                  } else {
+                    roomEntries.add((child: item, dm: null));
+                  }
+                }
+
+                final hasAnyVisible =
+                    favouriteEntries.isNotEmpty ||
+                    directEntries.isNotEmpty ||
+                    roomEntries.isNotEmpty;
+
+                Widget buildSectionHeader({
+                  required String label,
+                  required int count,
+                  required bool collapsed,
+                  required VoidCallback onToggle,
+                }) => InkWell(
+                  onTap: onToggle,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 16, 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          collapsed
+                              ? Icons.chevron_right_rounded
+                              : Icons.expand_more_rounded,
+                          size: 16,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          label,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
                           ),
-                          contentPadding: EdgeInsets.zero,
-                          hintText: L10n.of(context).search,
-                          hintStyle: TextStyle(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.normal,
-                          ),
-                          floatingLabelBehavior: FloatingLabelBehavior.never,
-                          prefixIcon: IconButton(
-                            onPressed: () {},
-                            icon: Icon(
-                              Icons.search_outlined,
-                              color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$count',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant.withAlpha(
+                              160,
                             ),
                           ),
-                          suffixIcon: PopupMenuButton<SpaceActions>(
-                            icon: Avatar(
-                              size: avatarSize,
-                              mxContent: room.avatar,
-                              name: displayname,
-                              shapeBorder: RoundedSuperellipseBorder(
-                                side: BorderSide(
-                                  width: 1,
-                                  color: theme.dividerColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+
+                Widget buildChildTile(SpaceRoomsChunk$2 item) {
+                  var joinedRoom = room.client.getRoomById(item.roomId);
+                  final itemDisplayname =
+                      item.name ??
+                      item.canonicalAlias ??
+                      joinedRoom?.getLocalizedDisplayname() ??
+                      L10n.of(context).emptyChat;
+                  final avatarUrl = item.avatarUrl ?? joinedRoom?.avatar;
+                  if (joinedRoom?.membership == Membership.leave) {
+                    joinedRoom = null;
+                  }
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 1,
+                    ),
+                    child: Material(
+                      borderRadius: BorderRadius.circular(
+                        AppConfig.borderRadius,
+                      ),
+                      clipBehavior: Clip.hardEdge,
+                      color:
+                          joinedRoom != null &&
+                              widget.activeChat == joinedRoom.id
+                          ? theme.colorScheme.secondaryContainer
+                          : Colors.transparent,
+                      child: HoverBuilder(
+                        builder: (context, hovered) => ListTile(
+                          visualDensity: const VisualDensity(vertical: -0.5),
+                          contentPadding: EdgeInsets.only(
+                            left: 8,
+                            right: joinedRoom == null ? 0 : 8,
+                          ),
+                          onTap: joinedRoom != null
+                              ? () => widget.onChatTab(joinedRoom!)
+                              : null,
+                          onLongPress: joinedRoom != null
+                              ? () => _showSpaceChildEditMenu(
+                                  context,
+                                  item.roomId,
+                                )
+                              : null,
+                          leading: hovered && (isAdmin || joinedRoom != null)
+                              ? SizedBox.square(
+                                  dimension: avatarSize,
+                                  child: IconButton(
+                                    splashRadius: avatarSize,
+                                    iconSize: 14,
+                                    style: IconButton.styleFrom(
+                                      foregroundColor:
+                                          theme.colorScheme.onTertiaryContainer,
+                                      backgroundColor:
+                                          theme.colorScheme.tertiaryContainer,
+                                    ),
+                                    onPressed: () => _showSpaceChildEditMenu(
+                                      context,
+                                      item.roomId,
+                                    ),
+                                    icon: const Icon(Icons.edit_outlined),
+                                  ),
+                                )
+                              : Avatar(
+                                  size: avatarSize,
+                                  mxContent: avatarUrl,
+                                  name: itemDisplayname,
+                                  shapeBorder: item.roomType == 'm.space'
+                                      ? RoundedSuperellipseBorder(
+                                          side: BorderSide(
+                                            color: theme
+                                                .colorScheme
+                                                .surfaceContainerHighest,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            AppConfig.borderRadius / 4,
+                                          ),
+                                        )
+                                      : null,
+                                  borderRadius: item.roomType == 'm.space'
+                                      ? BorderRadius.circular(
+                                          AppConfig.borderRadius / 4,
+                                        )
+                                      : null,
                                 ),
-                                borderRadius: BorderRadius.circular(
-                                  AppConfig.spaceBorderRadius,
+                          title: Row(
+                            children: [
+                              if (joinedRoom != null &&
+                                  joinedRoom.hasActiveMatrixRtcCall == true)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4.0),
+                                  child: ActiveCallIndicator(room: joinedRoom),
                                 ),
+                              Expanded(
+                                child: Opacity(
+                                  opacity: joinedRoom == null ? 0.5 : 1,
+                                  child: Text(
+                                    itemDisplayname,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                              if (joinedRoom != null &&
+                                  joinedRoom.pushRuleState !=
+                                      PushRuleState.notify)
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4.0),
+                                  child: Icon(
+                                    Icons.notifications_off_outlined,
+                                    size: 16,
+                                  ),
+                                ),
+                              if (joinedRoom != null)
+                                UnreadBubble(room: joinedRoom)
+                              else
+                                TextButton(
+                                  onPressed: () => _joinChildRoom(item),
+                                  child: Text(L10n.of(context).join),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                Widget buildEntryTile(
+                  ({SpaceRoomsChunk$2? child, Room? dm}) entry,
+                ) {
+                  final item = entry.child;
+                  if (item == null) {
+                    final dm = entry.dm!;
+                    final dmName = dm.getLocalizedDisplayname();
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 1,
+                      ),
+                      child: Material(
+                        borderRadius: BorderRadius.circular(
+                          AppConfig.borderRadius,
+                        ),
+                        clipBehavior: Clip.hardEdge,
+                        color: widget.activeChat == dm.id
+                            ? theme.colorScheme.secondaryContainer
+                            : Colors.transparent,
+                        child: ListTile(
+                          visualDensity: const VisualDensity(vertical: -0.5),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                          onTap: () => widget.onChatTab(dm),
+                          leading: Avatar(
+                            size: avatarSize,
+                            mxContent: dm.avatar,
+                            name: dmName,
+                            presenceUserId: dm.directChatMatrixID,
+                          ),
+                          title: Row(
+                            children: [
+                              if (dm.hasActiveMatrixRtcCall)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4.0),
+                                  child: ActiveCallIndicator(room: dm),
+                                ),
+                              Expanded(
+                                child: Text(
+                                  dmName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (dm.pushRuleState != PushRuleState.notify)
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4.0),
+                                  child: Icon(
+                                    Icons.notifications_off_outlined,
+                                    size: 16,
+                                  ),
+                                ),
+                              UnreadBubble(room: dm),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  return buildChildTile(item);
+                }
+
+                final isPt =
+                    Localizations.localeOf(context).languageCode == 'pt';
+                final addRoomOrSpaceLabel = isPt
+                    ? 'Adicionar grupo ou espaço'
+                    : L10n.of(context).addChatOrSubSpace;
+                final favouritesLabel = isPt ? 'Favoritos' : 'Favorites';
+                final peopleLabel = isPt ? 'Pessoas' : 'People';
+                final roomsLabel = isPt ? 'Salas' : 'Rooms';
+                final allLabel = isPt ? 'Tudo' : 'All';
+                final unreadLabel = isPt ? 'Não lidos' : 'Unread';
+
+                Widget buildFilterChip(_SpaceQuickFilter value, String label) {
+                  final selected = _quickFilter == value;
+                  return ChoiceChip(
+                    label: Text(label),
+                    selected: selected,
+                    showCheckmark: false,
+                    visualDensity: const VisualDensity(
+                      horizontal: -2,
+                      vertical: -3,
+                    ),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+                    onSelected: (_) => setState(() {
+                      _quickFilter = selected && value != _SpaceQuickFilter.all
+                          ? _SpaceQuickFilter.all
+                          : value;
+                    }),
+                  );
+                }
+
+                final slivers = <Widget>[
+                  SliverAppBar(
+                    toolbarHeight: 72,
+                    floating: true,
+                    scrolledUnderElevation: 0,
+                    backgroundColor: Colors.transparent,
+                    automaticallyImplyLeading: false,
+                    title: TextField(
+                      controller: _filterController,
+                      onChanged: (_) => setState(() {}),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: theme.colorScheme.secondaryContainer,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        hintText: L10n.of(context).search,
+                        hintStyle: TextStyle(
+                          color: theme.colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.normal,
+                        ),
+                        floatingLabelBehavior: FloatingLabelBehavior.never,
+                        prefixIcon: IconButton(
+                          onPressed: () {},
+                          icon: Icon(
+                            Icons.search_outlined,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        suffixIcon: PopupMenuButton<SpaceActions>(
+                          icon: Avatar(
+                            size: avatarSize,
+                            mxContent: room.avatar,
+                            name: displayname,
+                            shapeBorder: RoundedSuperellipseBorder(
+                              side: BorderSide(
+                                width: 1,
+                                color: theme.dividerColor,
                               ),
                               borderRadius: BorderRadius.circular(
                                 AppConfig.spaceBorderRadius,
                               ),
                             ),
-                            useRootNavigator: true,
+                            borderRadius: BorderRadius.circular(
+                              AppConfig.spaceBorderRadius,
+                            ),
+                          ),
+                          useRootNavigator: true,
+                          onSelected: _onSpaceAction,
+                          itemBuilder: (context) => [
+                            if (isAdmin)
+                              PopupMenuItem(
+                                value: SpaceActions.addChild,
+                                child: ListTile(
+                                  leading: Icon(Icons.edit_square),
+                                  title: Text(addRoomOrSpaceLabel),
+                                ),
+                              ),
+                            PopupMenuItem(
+                              value: SpaceActions.settings,
+                              child: ListTile(
+                                leading: Icon(Icons.settings_outlined),
+                                title: Text(L10n.of(context).settings),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: SpaceActions.leave,
+                              child: ListTile(
+                                leading: Icon(Icons.delete_outlined),
+                                title: Text(L10n.of(context).leave),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              displayname,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          PopupMenuButton<SpaceActions>(
+                            tooltip: addRoomOrSpaceLabel,
+                            icon: const Icon(Icons.add_rounded, size: 20),
                             onSelected: _onSpaceAction,
                             itemBuilder: (context) => [
                               if (isAdmin)
                                 PopupMenuItem(
                                   value: SpaceActions.addChild,
                                   child: ListTile(
-                                    leading: Icon(Icons.edit_square),
-                                    title: Text(
-                                      L10n.of(context).addChatOrSubSpace,
+                                    leading: const Icon(
+                                      Icons.group_add_outlined,
                                     ),
+                                    title: Text(addRoomOrSpaceLabel),
+                                  ),
+                                ),
+                              if (room.canInvite)
+                                PopupMenuItem(
+                                  value: SpaceActions.invite,
+                                  child: ListTile(
+                                    leading: const Icon(
+                                      Icons.person_add_alt_1_outlined,
+                                    ),
+                                    title: Text(L10n.of(context).inviteContact),
                                   ),
                                 ),
                               PopupMenuItem(
-                                value: SpaceActions.settings,
+                                value: SpaceActions.newPrivateChat,
                                 child: ListTile(
-                                  leading: Icon(Icons.settings_outlined),
-                                  title: Text(L10n.of(context).settings),
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: SpaceActions.leave,
-                                child: ListTile(
-                                  leading: Icon(Icons.delete_outlined),
-                                  title: Text(L10n.of(context).leave),
+                                  leading: const Icon(
+                                    Icons.chat_bubble_outline_rounded,
+                                  ),
+                                  title: Text(L10n.of(context).newChat),
                                 ),
                               ),
                             ],
                           ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                      child: Row(
+                        children: [
+                          buildFilterChip(_SpaceQuickFilter.all, allLabel),
+                          const SizedBox(width: 6),
+                          buildFilterChip(
+                            _SpaceQuickFilter.unread,
+                            unreadLabel,
+                          ),
+                          const SizedBox(width: 6),
+                          buildFilterChip(
+                            _SpaceQuickFilter.people,
+                            peopleLabel,
+                          ),
+                          const SizedBox(width: 6),
+                          buildFilterChip(_SpaceQuickFilter.rooms, roomsLabel),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!hasAnyVisible &&
+                      !_isLoading &&
+                      _quickFilter == _SpaceQuickFilter.all &&
+                      filter.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (isAdmin)
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _onSpaceAction(SpaceActions.addChild),
+                                icon: const Icon(Icons.add_rounded, size: 18),
+                                label: Text(addRoomOrSpaceLabel),
+                              ),
+                            if (room.canInvite) ...[
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _onSpaceAction(SpaceActions.invite),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(L10n.of(context).inviteContact),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
-                    SliverList.builder(
-                      itemCount: _discoveredChildren.length + 1,
-                      itemBuilder: (context, i) {
-                        if (i == _discoveredChildren.length) {
-                          if (_noMoreRooms) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12.0,
-                              vertical: 2.0,
-                            ),
-                            child: TextButton(
-                              onPressed: _isLoading ? null : _loadHierarchy,
-                              child: _isLoading
-                                  ? const CircularProgressIndicator.adaptive()
-                                  : Text(L10n.of(context).loadMore),
-                            ),
-                          );
-                        }
-                        final item = _discoveredChildren[i];
-                        var joinedRoom = room.client.getRoomById(item.roomId);
-                        final displayname =
-                            item.name ??
-                            item.canonicalAlias ??
-                            joinedRoom?.getLocalizedDisplayname() ??
-                            L10n.of(context).emptyChat;
-                        final avatarUrl = item.avatarUrl ?? joinedRoom?.avatar;
-                        if (!displayname.toLowerCase().contains(filter)) {
-                          return const SizedBox.shrink();
-                        }
-                        if (joinedRoom?.membership == Membership.leave) {
-                          joinedRoom = null;
-                        }
-
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 1,
-                          ),
-                          child: Material(
-                            borderRadius: BorderRadius.circular(
-                              AppConfig.borderRadius,
-                            ),
-                            clipBehavior: Clip.hardEdge,
-                            color:
-                                joinedRoom != null &&
-                                    widget.activeChat == joinedRoom.id
-                                ? theme.colorScheme.secondaryContainer
-                                : Colors.transparent,
-                            child: HoverBuilder(
-                              builder: (context, hovered) => ListTile(
-                                visualDensity: const VisualDensity(
-                                  vertical: -0.5,
-                                ),
-                                contentPadding: EdgeInsets.only(
-                                  left: 8,
-                                  right: joinedRoom == null ? 0 : 8,
-                                ),
-                                onTap: joinedRoom != null
-                                    ? () => widget.onChatTab(joinedRoom!)
-                                    : null,
-                                onLongPress: joinedRoom != null
-                                    ? () => _showSpaceChildEditMenu(
-                                        context,
-                                        item.roomId,
-                                      )
-                                    : null,
-                                leading:
-                                    hovered && (isAdmin || joinedRoom != null)
-                                    ? SizedBox.square(
-                                        dimension: avatarSize,
-                                        child: IconButton(
-                                          splashRadius: avatarSize,
-                                          iconSize: 14,
-                                          style: IconButton.styleFrom(
-                                            foregroundColor: theme
-                                                .colorScheme
-                                                .onTertiaryContainer,
-                                            backgroundColor: theme
-                                                .colorScheme
-                                                .tertiaryContainer,
-                                          ),
-                                          onPressed: () =>
-                                              _showSpaceChildEditMenu(
-                                                context,
-                                                item.roomId,
-                                              ),
-                                          icon: const Icon(Icons.edit_outlined),
-                                        ),
-                                      )
-                                    : Avatar(
-                                        size: avatarSize,
-                                        mxContent: avatarUrl,
-                                        name: '#',
-                                        backgroundColor:
-                                            theme.colorScheme.surfaceContainer,
-                                        textColor:
-                                            item.name?.colorScheme.primary ??
-                                            theme.colorScheme.onSurface,
-                                        shapeBorder: item.roomType == 'm.space'
-                                            ? RoundedSuperellipseBorder(
-                                                side: BorderSide(
-                                                  color: theme
-                                                      .colorScheme
-                                                      .surfaceContainerHighest,
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      AppConfig.borderRadius /
-                                                          4,
-                                                    ),
-                                              )
-                                            : null,
-                                        borderRadius: item.roomType == 'm.space'
-                                            ? BorderRadius.circular(
-                                                AppConfig.borderRadius / 4,
-                                              )
-                                            : null,
-                                      ),
-                                title: Row(
-                                  children: [
-                                    if (joinedRoom != null &&
-                                        joinedRoom.hasActiveMatrixRtcCall ==
-                                            true)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: 4.0,
-                                        ),
-                                        child: ActiveCallIndicator(
-                                          room: joinedRoom,
-                                        ),
-                                      ),
-                                    Expanded(
-                                      child: Opacity(
-                                        opacity: joinedRoom == null ? 0.5 : 1,
-                                        child: Text(
-                                          displayname,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ),
-                                    if (joinedRoom != null &&
-                                        joinedRoom.pushRuleState !=
-                                            PushRuleState.notify)
-                                      const Padding(
-                                        padding: EdgeInsets.only(left: 4.0),
-                                        child: Icon(
-                                          Icons.notifications_off_outlined,
-                                          size: 16,
-                                        ),
-                                      ),
-                                    if (joinedRoom != null)
-                                      UnreadBubble(room: joinedRoom)
-                                    else
-                                      TextButton(
-                                        onPressed: () => _joinChildRoom(item),
-                                        child: Text(L10n.of(context).join),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                  if (favouriteEntries.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: buildSectionHeader(
+                        label: favouritesLabel,
+                        count: favouriteEntries.length,
+                        collapsed: _favouritesCollapsed,
+                        onToggle: () => setState(
+                          () => _favouritesCollapsed = !_favouritesCollapsed,
+                        ),
+                      ),
                     ),
-                    const SliverPadding(padding: EdgeInsets.only(top: 32)),
+                    if (!_favouritesCollapsed)
+                      SliverList.builder(
+                        itemCount: favouriteEntries.length,
+                        itemBuilder: (context, i) =>
+                            buildEntryTile(favouriteEntries[i]),
+                      ),
                   ],
-                );
+                  if (directEntries.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: buildSectionHeader(
+                        label: peopleLabel,
+                        count: directEntries.length,
+                        collapsed: _peopleCollapsed,
+                        onToggle: () => setState(
+                          () => _peopleCollapsed = !_peopleCollapsed,
+                        ),
+                      ),
+                    ),
+                    if (!_peopleCollapsed)
+                      SliverList.builder(
+                        itemCount: directEntries.length,
+                        itemBuilder: (context, i) =>
+                            buildEntryTile(directEntries[i]),
+                      ),
+                  ],
+                  if (roomEntries.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: buildSectionHeader(
+                        label: roomsLabel,
+                        count: roomEntries.length,
+                        collapsed: _roomsCollapsed,
+                        onToggle: () =>
+                            setState(() => _roomsCollapsed = !_roomsCollapsed),
+                      ),
+                    ),
+                    if (!_roomsCollapsed)
+                      SliverList.builder(
+                        itemCount: roomEntries.length,
+                        itemBuilder: (context, i) =>
+                            buildEntryTile(roomEntries[i]),
+                      ),
+                  ],
+                  if (!_noMoreRooms)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12.0,
+                          vertical: 2.0,
+                        ),
+                        child: TextButton(
+                          onPressed: _isLoading ? null : _loadHierarchy,
+                          child: _isLoading
+                              ? const CircularProgressIndicator.adaptive()
+                              : Text(L10n.of(context).loadMore),
+                        ),
+                      ),
+                    ),
+                  const SliverPadding(padding: EdgeInsets.only(top: 32)),
+                ];
+
+                return CustomScrollView(slivers: slivers);
               },
             ),
     );

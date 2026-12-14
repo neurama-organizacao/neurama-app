@@ -334,8 +334,9 @@ class ChatListController extends State<ChatList>
   }
 
   // Needs to match GroupsSpacesEntry for 'separate group' checking.
-  List<Room> get spaces =>
-      Matrix.of(context).client.rooms.where((r) => r.isSpace).toList();
+  List<Room> get spaces => Matrix.of(context).client.rooms
+      .where((r) => r.isSpace && r.membership == Membership.join)
+      .toList();
 
   String? get activeChat => widget.activeChat;
 

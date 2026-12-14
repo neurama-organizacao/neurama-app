@@ -117,9 +117,8 @@ abstract class ClientManager {
       clientName,
       httpClient: CustomHttpClient.createHTTPClient(),
       verificationMethods: {
+        KeyVerificationMethod.emoji,
         KeyVerificationMethod.numbers,
-        if (kIsWeb || PlatformInfos.isMobile || PlatformInfos.isLinux)
-          KeyVerificationMethod.emoji,
       },
       importantStateEvents: <String>{
         // To make room emotes work
