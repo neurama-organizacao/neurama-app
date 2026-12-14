@@ -1825,24 +1825,46 @@ class ChatController extends State<ChatPageWithRoom>
           Expanded(child: ChatView(this)),
           ValueListenableBuilder(
             valueListenable: _displayChatDetailsColumn,
-            builder: (context, displayChatDetailsColumn, _) =>
-                !FluffyThemes.isThreeColumnMode(context) ||
-                    room.membership != Membership.join ||
-                    !displayChatDetailsColumn
-                ? const SizedBox(height: double.infinity, width: 0)
-                : Container(
-                    width: 312,
-                    clipBehavior: Clip.hardEdge,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(width: 1, color: theme.dividerColor),
-                      ),
-                    ),
-                    child: RoomInfoPanel(
-                      controller: this,
-                      onClose: toggleDisplayChatDetailsColumn,
+            builder: (context, displayChatDetailsColumn, _) {
+              final showPanel =
+                  FluffyThemes.isThreeColumnMode(context) &&
+                  room.membership == Membership.join &&
+                  displayChatDetailsColumn;
+              return ClipRect(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  width: showPanel ? 312 : 0,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    border: showPanel
+                        ? Border(
+                            left: BorderSide(
+                              width: 1,
+                              color: theme.dividerColor,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    minWidth: 312,
+                    maxWidth: 312,
+                    child: AnimatedOpacity(
+                      opacity: showPanel ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      child: showPanel
+                          ? RoomInfoPanel(
+                              controller: this,
+                              onClose: toggleDisplayChatDetailsColumn,
+                            )
+                          : const SizedBox.shrink(),
                     ),
                   ),
+                ),
+              );
+            },
           ),
         ],
       ),

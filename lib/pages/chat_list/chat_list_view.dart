@@ -98,6 +98,7 @@ class ChatListView extends StatelessWidget {
                     ? ValueListenableBuilder(
                         valueListenable: controller.scrolledToTop,
                         builder: (context, scrolledToTop, _) => StartChatFab(
+                          openNeuMenu: true,
                           extended:
                               scrolledToTop &&
                               !AppSettings.displayNavigationRail.value,

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/pages/chat_search/chat_search_view.dart';
+import 'package:fluffychat/utils/semantic_message_search.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -56,7 +57,8 @@ class ChatSearchController extends State<ChatSearchPage>
           isLoading = true;
         });
         final result = await room!.searchEvents(
-          searchTerm: searchController.text.trim(),
+          searchFunc: (event) =>
+              SemanticMessageSearch.matches(searchQuery, event.body),
           nextBatch: messagesNextBatch,
         );
         setState(() {

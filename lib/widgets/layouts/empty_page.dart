@@ -12,7 +12,46 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class EmptyPage extends StatelessWidget {
-  const EmptyPage({super.key});
+  final VoidCallback? onClose;
+
+  const EmptyPage({this.onClose, super.key});
+
+  static Future<void> showMobileMenu(BuildContext context) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Menu Neurama',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (dialogContext, _, _) =>
+          EmptyPage(onClose: () => Navigator.of(dialogContext).pop()),
+      transitionBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.08),
+              end: Offset.zero,
+            ).animate(curved),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.97, end: 1.0).animate(curved),
+              child: child,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _navigate(BuildContext context, String route) {
+    onClose?.call();
+    context.go(route);
+  }
 
   String _firstName(String? raw) {
     final trimmed = raw?.trim() ?? '';
@@ -39,6 +78,25 @@ class EmptyPage extends StatelessWidget {
         automaticallyImplyLeading: false,
         elevation: 0,
         backgroundColor: Colors.transparent,
+        actions: [
+          if (onClose != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton(
+                onPressed: onClose,
+                tooltip: 'Fechar',
+                style: IconButton.styleFrom(
+                  backgroundColor: isDark
+                      ? NeuramaPalette.jacarandaCard.withValues(alpha: 0.85)
+                      : NeuramaPalette.pureWhite.withValues(alpha: 0.9),
+                  foregroundColor: isDark
+                      ? NeuramaPalette.paperWhite
+                      : NeuramaPalette.jacaranda,
+                ),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+        ],
       ),
       extendBodyBehindAppBar: true,
       body: Stack(
@@ -82,7 +140,7 @@ class EmptyPage extends StatelessWidget {
                     const SizedBox(height: 28),
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final twoCols = constraints.maxWidth >= 340;
+                        final twoCols = constraints.maxWidth >= 300;
                         final cardWidth = twoCols
                             ? (constraints.maxWidth - 14) / 2
                             : constraints.maxWidth;
@@ -96,21 +154,24 @@ class EmptyPage extends StatelessWidget {
                               title: 'Nova conversa',
                               subtitle:
                                   'Iniciar chat privado ou chamar um agente',
-                              onTap: () => context.go('/rooms/newprivatechat'),
+                              onTap: () =>
+                                  _navigate(context, '/rooms/newprivatechat'),
                             ),
                             _QuickActionCard(
                               width: cardWidth,
                               icon: Icons.group_add_outlined,
                               title: 'Novo grupo',
                               subtitle: 'Reunir equipe e agentes em uma sala',
-                              onTap: () => context.go('/rooms/newgroup'),
+                              onTap: () =>
+                                  _navigate(context, '/rooms/newgroup'),
                             ),
                             _QuickActionCard(
                               width: cardWidth,
                               icon: Icons.workspaces_outline,
                               title: 'Novo espaço',
                               subtitle: 'Organizar projetos e salas por área',
-                              onTap: () => context.go('/rooms/newspace'),
+                              onTap: () =>
+                                  _navigate(context, '/rooms/newspace'),
                             ),
                             _QuickActionCard(
                               width: cardWidth,
@@ -118,7 +179,8 @@ class EmptyPage extends StatelessWidget {
                               title: 'Configurações',
                               subtitle:
                                   'Perfil, tema, notificações e dispositivos',
-                              onTap: () => context.go('/rooms/settings'),
+                              onTap: () =>
+                                  _navigate(context, '/rooms/settings'),
                             ),
                           ],
                         );

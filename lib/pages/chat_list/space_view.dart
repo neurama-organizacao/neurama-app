@@ -548,12 +548,15 @@ class _SpaceViewState extends State<SpaceView> {
                     padding: const EdgeInsets.fromLTRB(12, 10, 16, 4),
                     child: Row(
                       children: [
-                        Icon(
-                          collapsed
-                              ? Icons.chevron_right_rounded
-                              : Icons.expand_more_rounded,
-                          size: 16,
-                          color: theme.colorScheme.onSurfaceVariant,
+                        AnimatedRotation(
+                          turns: collapsed ? -0.25 : 0.0,
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          child: Icon(
+                            Icons.expand_more_rounded,
+                            size: 16,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -1004,12 +1007,28 @@ class _SpaceViewState extends State<SpaceView> {
                         ),
                       ),
                     ),
-                    if (!_favouritesCollapsed)
-                      SliverList.builder(
-                        itemCount: favouriteEntries.length,
-                        itemBuilder: (context, i) =>
-                            buildEntryTile(favouriteEntries[i]),
+                    SliverToBoxAdapter(
+                      child: ClipRect(
+                        child: AnimatedSize(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: AnimatedOpacity(
+                            opacity: _favouritesCollapsed ? 0.0 : 1.0,
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOut,
+                            child: _favouritesCollapsed
+                                ? const SizedBox(width: double.infinity)
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: favouriteEntries
+                                        .map(buildEntryTile)
+                                        .toList(),
+                                  ),
+                          ),
+                        ),
                       ),
+                    ),
                   ],
                   if (directEntries.isNotEmpty) ...[
                     SliverToBoxAdapter(
@@ -1022,12 +1041,28 @@ class _SpaceViewState extends State<SpaceView> {
                         ),
                       ),
                     ),
-                    if (!_peopleCollapsed)
-                      SliverList.builder(
-                        itemCount: directEntries.length,
-                        itemBuilder: (context, i) =>
-                            buildEntryTile(directEntries[i]),
+                    SliverToBoxAdapter(
+                      child: ClipRect(
+                        child: AnimatedSize(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: AnimatedOpacity(
+                            opacity: _peopleCollapsed ? 0.0 : 1.0,
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOut,
+                            child: _peopleCollapsed
+                                ? const SizedBox(width: double.infinity)
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: directEntries
+                                        .map(buildEntryTile)
+                                        .toList(),
+                                  ),
+                          ),
+                        ),
                       ),
+                    ),
                   ],
                   if (roomEntries.isNotEmpty) ...[
                     SliverToBoxAdapter(
@@ -1039,12 +1074,28 @@ class _SpaceViewState extends State<SpaceView> {
                             setState(() => _roomsCollapsed = !_roomsCollapsed),
                       ),
                     ),
-                    if (!_roomsCollapsed)
-                      SliverList.builder(
-                        itemCount: roomEntries.length,
-                        itemBuilder: (context, i) =>
-                            buildEntryTile(roomEntries[i]),
+                    SliverToBoxAdapter(
+                      child: ClipRect(
+                        child: AnimatedSize(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: AnimatedOpacity(
+                            opacity: _roomsCollapsed ? 0.0 : 1.0,
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOut,
+                            child: _roomsCollapsed
+                                ? const SizedBox(width: double.infinity)
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: roomEntries
+                                        .map(buildEntryTile)
+                                        .toList(),
+                                  ),
+                          ),
+                        ),
                       ),
+                    ),
                   ],
                   if (!_noMoreRooms)
                     SliverToBoxAdapter(
