@@ -92,10 +92,7 @@ class ChatEventList extends StatelessWidget {
                 }
                 return Column(
                   mainAxisSize: .min,
-                  children: [
-                    if (events.isNotEmpty) SeenByRow(event: events.first),
-                    EncryptionInfo(room: controller.room),
-                  ],
+                  children: [EncryptionInfo(room: controller.room)],
                 );
               }
 
@@ -237,6 +234,7 @@ class ChatEventList extends StatelessWidget {
                             )
                           : null,
                     ),
+                    if (!isCollapsed) SeenByRow(event: event),
                   ],
                 ),
               );
