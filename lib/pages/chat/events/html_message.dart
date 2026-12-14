@@ -685,15 +685,6 @@ class _ScrollableHtmlTableState extends State<_ScrollableHtmlTable> {
     super.dispose();
   }
 
-  Widget _buildTable() => Table(
-    defaultColumnWidth: const IntrinsicColumnWidth(),
-    border: TableBorder.all(
-      color: widget.borderColor,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    children: widget.rows,
-  );
-
   void _openFullScreenTable(BuildContext context) {
     final horizontalController = ScrollController();
     final verticalController = ScrollController();
@@ -750,7 +741,10 @@ class _ScrollableHtmlTableState extends State<_ScrollableHtmlTable> {
                           controller: horizontalController,
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _buildTable(),
+                          child: _HtmlTableView(
+                            rows: widget.rows,
+                            borderColor: widget.borderColor,
+                          ),
                         ),
                       ),
                     ),
@@ -807,13 +801,33 @@ class _ScrollableHtmlTableState extends State<_ScrollableHtmlTable> {
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.only(bottom: 10),
-              child: _buildTable(),
+              child: _HtmlTableView(
+                rows: widget.rows,
+                borderColor: widget.borderColor,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _HtmlTableView extends StatelessWidget {
+  final List<TableRow> rows;
+  final Color borderColor;
+
+  const _HtmlTableView({required this.rows, required this.borderColor});
+
+  @override
+  Widget build(BuildContext context) => Table(
+    defaultColumnWidth: const IntrinsicColumnWidth(),
+    border: TableBorder.all(
+      color: borderColor,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    children: rows,
+  );
 }
 
 class _CollapsibleText extends StatefulWidget {

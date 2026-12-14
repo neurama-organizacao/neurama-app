@@ -92,50 +92,6 @@ class ChatListViewBody extends StatelessWidget {
         final usersCollapsed = controller.isSearchSectionCollapsed('users');
         final chatsCollapsed = controller.isSearchSectionCollapsed('chats');
 
-        Widget searchSectionTrailing(int count, bool collapsed) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (count > 0)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Text(
-                  '$count',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            AnimatedRotation(
-              turns: collapsed ? -0.25 : 0.0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              child: Icon(
-                Icons.expand_more_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        );
-
-        Widget smoothCollapsible({
-          required bool collapsed,
-          required Widget child,
-        }) => ClipRect(
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedOpacity(
-              opacity: collapsed ? 0.0 : 1.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              child: collapsed ? const SizedBox(width: double.infinity) : child,
-            ),
-          ),
-        );
-
         return CustomScrollView(
           controller: controller.scrollController,
           slivers: [
@@ -148,13 +104,13 @@ class ChatListViewBody extends StatelessWidget {
                         ? 'Mensagens'
                         : L10n.of(context).messages,
                     icon: const Icon(Icons.manage_search_rounded),
-                    trailing: searchSectionTrailing(
-                      controller.messageSearchResults.length,
-                      messagesCollapsed,
+                    trailing: _SearchSectionTrailing(
+                      count: controller.messageSearchResults.length,
+                      collapsed: messagesCollapsed,
                     ),
                     onTap: () => controller.toggleSearchSection('messages'),
                   ),
-                  smoothCollapsible(
+                  _SmoothCollapsibleSection(
                     collapsed: messagesCollapsed,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -202,39 +158,39 @@ class ChatListViewBody extends StatelessWidget {
                   SearchTitle(
                     title: L10n.of(context).publicRooms,
                     icon: const Icon(Icons.explore_outlined),
-                    trailing: searchSectionTrailing(
-                      publicRooms?.length ?? 0,
-                      publicRoomsCollapsed,
+                    trailing: _SearchSectionTrailing(
+                      count: publicRooms?.length ?? 0,
+                      collapsed: publicRoomsCollapsed,
                     ),
                     onTap: () => controller.toggleSearchSection('publicRooms'),
                   ),
-                  smoothCollapsible(
+                  _SmoothCollapsibleSection(
                     collapsed: publicRoomsCollapsed,
                     child: PublicRoomsHorizontalList(publicRooms: publicRooms),
                   ),
                   SearchTitle(
                     title: L10n.of(context).publicSpaces,
                     icon: const Icon(Icons.workspaces_outlined),
-                    trailing: searchSectionTrailing(
-                      publicSpaces?.length ?? 0,
-                      publicSpacesCollapsed,
+                    trailing: _SearchSectionTrailing(
+                      count: publicSpaces?.length ?? 0,
+                      collapsed: publicSpacesCollapsed,
                     ),
                     onTap: () => controller.toggleSearchSection('publicSpaces'),
                   ),
-                  smoothCollapsible(
+                  _SmoothCollapsibleSection(
                     collapsed: publicSpacesCollapsed,
                     child: PublicRoomsHorizontalList(publicRooms: publicSpaces),
                   ),
                   SearchTitle(
                     title: L10n.of(context).users,
                     icon: const Icon(Icons.group_outlined),
-                    trailing: searchSectionTrailing(
-                      userSearchResult?.results.length ?? 0,
-                      usersCollapsed,
+                    trailing: _SearchSectionTrailing(
+                      count: userSearchResult?.results.length ?? 0,
+                      collapsed: usersCollapsed,
                     ),
                     onTap: () => controller.toggleSearchSection('users'),
                   ),
-                  smoothCollapsible(
+                  _SmoothCollapsibleSection(
                     collapsed: usersCollapsed,
                     child: AnimatedContainer(
                       clipBehavior: Clip.hardEdge,
@@ -321,9 +277,9 @@ class ChatListViewBody extends StatelessWidget {
                   SearchTitle(
                     title: L10n.of(context).chats,
                     icon: const Icon(Icons.forum_outlined),
-                    trailing: searchSectionTrailing(
-                      rooms.length,
-                      chatsCollapsed,
+                    trailing: _SearchSectionTrailing(
+                      count: rooms.length,
+                      collapsed: chatsCollapsed,
                     ),
                     onTap: () => controller.toggleSearchSection('chats'),
                   ),
@@ -379,7 +335,7 @@ class ChatListViewBody extends StatelessWidget {
                 top: false,
                 sliver: controller.isSearchMode
                     ? SliverToBoxAdapter(
-                        child: smoothCollapsible(
+                        child: _SmoothCollapsibleSection(
                           collapsed: chatsCollapsed,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -426,6 +382,69 @@ class ChatListViewBody extends StatelessWidget {
       },
     );
   }
+}
+
+class _SearchSectionTrailing extends StatelessWidget {
+  final int count;
+  final bool collapsed;
+
+  const _SearchSectionTrailing({required this.count, required this.collapsed});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (count > 0)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Text(
+              '$count',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        AnimatedRotation(
+          turns: collapsed ? -0.25 : 0.0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: Icon(
+            Icons.expand_more_rounded,
+            size: 18,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SmoothCollapsibleSection extends StatelessWidget {
+  final bool collapsed;
+  final Widget child;
+
+  const _SmoothCollapsibleSection({
+    required this.collapsed,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedSize(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: AnimatedOpacity(
+        opacity: collapsed ? 0.0 : 1.0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        child: collapsed ? const SizedBox(width: double.infinity) : child,
+      ),
+    ),
+  );
 }
 
 class _MessageSearchHitTile extends StatelessWidget {

@@ -395,8 +395,8 @@ abstract final class SemanticMessageSearch {
     var prev = List<int>.generate(lenB + 1, (j) => j);
     var curr = List<int>.filled(lenB + 1, 0);
     for (var i = 1; i <= lenA; i++) {
-      curr[0] = i;
-      var rowMin = curr[0];
+      curr.first = i;
+      var rowMin = i;
       final charA = a.codeUnitAt(i - 1);
       for (var j = 1; j <= lenB; j++) {
         final cost = charA == b.codeUnitAt(j - 1) ? 0 : 1;

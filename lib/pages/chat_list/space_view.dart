@@ -536,51 +536,6 @@ class _SpaceViewState extends State<SpaceView> {
                     directEntries.isNotEmpty ||
                     roomEntries.isNotEmpty;
 
-                Widget buildSectionHeader({
-                  required String label,
-                  required int count,
-                  required bool collapsed,
-                  required VoidCallback onToggle,
-                }) => InkWell(
-                  onTap: onToggle,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 16, 4),
-                    child: Row(
-                      children: [
-                        AnimatedRotation(
-                          turns: collapsed ? -0.25 : 0.0,
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          child: Icon(
-                            Icons.expand_more_rounded,
-                            size: 16,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          label,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '$count',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant.withAlpha(
-                              160,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-
                 Widget buildChildTile(SpaceRoomsChunk$2 item) {
                   var joinedRoom = room.client.getRoomById(item.roomId);
                   final itemDisplayname =
@@ -783,25 +738,6 @@ class _SpaceViewState extends State<SpaceView> {
                 final allLabel = isPt ? 'Tudo' : 'All';
                 final unreadLabel = isPt ? 'Não lidos' : 'Unread';
 
-                Widget buildFilterChip(_SpaceQuickFilter value, String label) {
-                  final selected = _quickFilter == value;
-                  return ChoiceChip(
-                    label: Text(label),
-                    selected: selected,
-                    showCheckmark: false,
-                    visualDensity: const VisualDensity(
-                      horizontal: -2,
-                      vertical: -3,
-                    ),
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-                    onSelected: (_) => setState(() {
-                      _quickFilter = selected && value != _SpaceQuickFilter.all
-                          ? _SpaceQuickFilter.all
-                          : value;
-                    }),
-                  );
-                }
-
                 final slivers = <Widget>[
                   SliverAppBar(
                     toolbarHeight: 72,
@@ -943,19 +879,46 @@ class _SpaceViewState extends State<SpaceView> {
                       padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
                       child: Row(
                         children: [
-                          buildFilterChip(_SpaceQuickFilter.all, allLabel),
-                          const SizedBox(width: 6),
-                          buildFilterChip(
-                            _SpaceQuickFilter.unread,
-                            unreadLabel,
+                          _SpaceFilterChip(
+                            label: allLabel,
+                            selected: _quickFilter == _SpaceQuickFilter.all,
+                            onSelected: () => setState(
+                              () => _quickFilter = _SpaceQuickFilter.all,
+                            ),
                           ),
                           const SizedBox(width: 6),
-                          buildFilterChip(
-                            _SpaceQuickFilter.people,
-                            peopleLabel,
+                          _SpaceFilterChip(
+                            label: unreadLabel,
+                            selected: _quickFilter == _SpaceQuickFilter.unread,
+                            onSelected: () => setState(() {
+                              _quickFilter =
+                                  _quickFilter == _SpaceQuickFilter.unread
+                                  ? _SpaceQuickFilter.all
+                                  : _SpaceQuickFilter.unread;
+                            }),
                           ),
                           const SizedBox(width: 6),
-                          buildFilterChip(_SpaceQuickFilter.rooms, roomsLabel),
+                          _SpaceFilterChip(
+                            label: peopleLabel,
+                            selected: _quickFilter == _SpaceQuickFilter.people,
+                            onSelected: () => setState(() {
+                              _quickFilter =
+                                  _quickFilter == _SpaceQuickFilter.people
+                                  ? _SpaceQuickFilter.all
+                                  : _SpaceQuickFilter.people;
+                            }),
+                          ),
+                          const SizedBox(width: 6),
+                          _SpaceFilterChip(
+                            label: roomsLabel,
+                            selected: _quickFilter == _SpaceQuickFilter.rooms,
+                            onSelected: () => setState(() {
+                              _quickFilter =
+                                  _quickFilter == _SpaceQuickFilter.rooms
+                                  ? _SpaceQuickFilter.all
+                                  : _SpaceQuickFilter.rooms;
+                            }),
+                          ),
                         ],
                       ),
                     ),
@@ -998,7 +961,7 @@ class _SpaceViewState extends State<SpaceView> {
                     ),
                   if (favouriteEntries.isNotEmpty) ...[
                     SliverToBoxAdapter(
-                      child: buildSectionHeader(
+                      child: _SpaceSectionHeader(
                         label: favouritesLabel,
                         count: favouriteEntries.length,
                         collapsed: _favouritesCollapsed,
@@ -1032,7 +995,7 @@ class _SpaceViewState extends State<SpaceView> {
                   ],
                   if (directEntries.isNotEmpty) ...[
                     SliverToBoxAdapter(
-                      child: buildSectionHeader(
+                      child: _SpaceSectionHeader(
                         label: peopleLabel,
                         count: directEntries.length,
                         collapsed: _peopleCollapsed,
@@ -1066,7 +1029,7 @@ class _SpaceViewState extends State<SpaceView> {
                   ],
                   if (roomEntries.isNotEmpty) ...[
                     SliverToBoxAdapter(
-                      child: buildSectionHeader(
+                      child: _SpaceSectionHeader(
                         label: roomsLabel,
                         count: roomEntries.length,
                         collapsed: _roomsCollapsed,
@@ -1118,6 +1081,84 @@ class _SpaceViewState extends State<SpaceView> {
                 return CustomScrollView(slivers: slivers);
               },
             ),
+    );
+  }
+}
+
+class _SpaceFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  const _SpaceFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+    label: Text(label),
+    selected: selected,
+    showCheckmark: false,
+    visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
+    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+    onSelected: (_) => onSelected(),
+  );
+}
+
+class _SpaceSectionHeader extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool collapsed;
+  final VoidCallback onToggle;
+
+  const _SpaceSectionHeader({
+    required this.label,
+    required this.count,
+    required this.collapsed,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onToggle,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 16, 4),
+        child: Row(
+          children: [
+            AnimatedRotation(
+              turns: collapsed ? -0.25 : 0.0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: Icon(
+                Icons.expand_more_rounded,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$count',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant.withAlpha(160),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
