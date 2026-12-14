@@ -10,6 +10,9 @@ import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
+import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/semantic_message_search.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/public_room_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -42,7 +45,9 @@ class ChatListViewBody extends StatelessWidget {
         activeChat: controller.activeChat,
       );
     }
-    final spaces = client.rooms.where((r) => r.isSpace);
+    final spaces = client.rooms.where(
+      (r) => r.isSpace && r.membership == Membership.join,
+    );
     final spaceDelegateCandidates = <String, Room>{};
     for (final space in spaces) {
       for (final spaceChild in space.spaceChildren) {
@@ -75,57 +80,193 @@ class ChatListViewBody extends StatelessWidget {
             )
             .toList();
 
+        final messagesCollapsed = controller.isSearchSectionCollapsed(
+          'messages',
+        );
+        final publicRoomsCollapsed = controller.isSearchSectionCollapsed(
+          'publicRooms',
+        );
+        final publicSpacesCollapsed = controller.isSearchSectionCollapsed(
+          'publicSpaces',
+        );
+        final usersCollapsed = controller.isSearchSectionCollapsed('users');
+        final chatsCollapsed = controller.isSearchSectionCollapsed('chats');
+
+        Widget searchSectionTrailing(int count, bool collapsed) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (count > 0)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  '$count',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            AnimatedRotation(
+              turns: collapsed ? -0.25 : 0.0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: Icon(
+                Icons.expand_more_rounded,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+
+        Widget smoothCollapsible({
+          required bool collapsed,
+          required Widget child,
+        }) => ClipRect(
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedOpacity(
+              opacity: collapsed ? 0.0 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              child: collapsed ? const SizedBox(width: double.infinity) : child,
+            ),
+          ),
+        );
+
         return CustomScrollView(
           controller: controller.scrollController,
           slivers: [
             ChatListHeader(controller: controller),
             SliverList(
               delegate: SliverChildListDelegate([
+                if (controller.isSearchMode && filter.trim().length >= 2) ...[
+                  SearchTitle(
+                    title: Localizations.localeOf(context).languageCode == 'pt'
+                        ? 'Mensagens'
+                        : L10n.of(context).messages,
+                    icon: const Icon(Icons.manage_search_rounded),
+                    trailing: searchSectionTrailing(
+                      controller.messageSearchResults.length,
+                      messagesCollapsed,
+                    ),
+                    onTap: () => controller.toggleSearchSection('messages'),
+                  ),
+                  smoothCollapsible(
+                    collapsed: messagesCollapsed,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (controller.isSearchingMessages &&
+                            controller.messageSearchResults.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 14),
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator.adaptive(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (controller.messageSearchResults.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                            child: Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'pt'
+                                  ? 'Nenhuma mensagem encontrada para "${controller.searchController.text.trim()}"'
+                                  : L10n.of(context).nothingFound,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        else
+                          ...controller.messageSearchResults.map(
+                            (hit) => _MessageSearchHitTile(
+                              hit: hit,
+                              onTap: () => controller.openMessageSearchHit(hit),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (controller.isSearchMode) ...[
                   SearchTitle(
                     title: L10n.of(context).publicRooms,
                     icon: const Icon(Icons.explore_outlined),
+                    trailing: searchSectionTrailing(
+                      publicRooms?.length ?? 0,
+                      publicRoomsCollapsed,
+                    ),
+                    onTap: () => controller.toggleSearchSection('publicRooms'),
                   ),
-                  PublicRoomsHorizontalList(publicRooms: publicRooms),
+                  smoothCollapsible(
+                    collapsed: publicRoomsCollapsed,
+                    child: PublicRoomsHorizontalList(publicRooms: publicRooms),
+                  ),
                   SearchTitle(
                     title: L10n.of(context).publicSpaces,
                     icon: const Icon(Icons.workspaces_outlined),
+                    trailing: searchSectionTrailing(
+                      publicSpaces?.length ?? 0,
+                      publicSpacesCollapsed,
+                    ),
+                    onTap: () => controller.toggleSearchSection('publicSpaces'),
                   ),
-                  PublicRoomsHorizontalList(publicRooms: publicSpaces),
+                  smoothCollapsible(
+                    collapsed: publicSpacesCollapsed,
+                    child: PublicRoomsHorizontalList(publicRooms: publicSpaces),
+                  ),
                   SearchTitle(
                     title: L10n.of(context).users,
                     icon: const Icon(Icons.group_outlined),
+                    trailing: searchSectionTrailing(
+                      userSearchResult?.results.length ?? 0,
+                      usersCollapsed,
+                    ),
+                    onTap: () => controller.toggleSearchSection('users'),
                   ),
-                  AnimatedContainer(
-                    clipBehavior: Clip.hardEdge,
-                    decoration: const BoxDecoration(),
-                    height:
-                        userSearchResult == null ||
-                            userSearchResult.results.isEmpty
-                        ? 0
-                        : 106,
-                    duration: FluffyThemes.animationDuration,
-                    curve: FluffyThemes.animationCurve,
-                    child: userSearchResult == null
-                        ? null
-                        : ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: userSearchResult.results.length,
-                            itemBuilder: (context, i) => _SearchItem(
-                              title:
-                                  userSearchResult.results[i].displayName ??
-                                  userSearchResult
-                                      .results[i]
-                                      .userId
-                                      .localpart ??
-                                  L10n.of(context).unknownDevice,
-                              avatar: userSearchResult.results[i].avatarUrl,
-                              onPressed: () => UserDialog.show(
-                                context: context,
-                                profile: userSearchResult.results[i],
+                  smoothCollapsible(
+                    collapsed: usersCollapsed,
+                    child: AnimatedContainer(
+                      clipBehavior: Clip.hardEdge,
+                      decoration: const BoxDecoration(),
+                      height:
+                          userSearchResult == null ||
+                              userSearchResult.results.isEmpty
+                          ? 0
+                          : 106,
+                      duration: FluffyThemes.animationDuration,
+                      curve: FluffyThemes.animationCurve,
+                      child: userSearchResult == null
+                          ? null
+                          : ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: userSearchResult.results.length,
+                              itemBuilder: (context, i) => _SearchItem(
+                                title:
+                                    userSearchResult.results[i].displayName ??
+                                    userSearchResult
+                                        .results[i]
+                                        .userId
+                                        .localpart ??
+                                    L10n.of(context).unknownDevice,
+                                avatar: userSearchResult.results[i].avatarUrl,
+                                onPressed: () => UserDialog.show(
+                                  context: context,
+                                  profile: userSearchResult.results[i],
+                                ),
                               ),
                             ),
-                          ),
+                    ),
                   ),
                 ],
                 if (client.rooms.isNotEmpty && !controller.isSearchMode)
@@ -180,6 +321,11 @@ class ChatListViewBody extends StatelessWidget {
                   SearchTitle(
                     title: L10n.of(context).chats,
                     icon: const Icon(Icons.forum_outlined),
+                    trailing: searchSectionTrailing(
+                      rooms.length,
+                      chatsCollapsed,
+                    ),
+                    onTap: () => controller.toggleSearchSection('chats'),
                   ),
                 if (client.prevBatch != null &&
                     rooms.isEmpty &&
@@ -231,27 +377,193 @@ class ChatListViewBody extends StatelessWidget {
             if (client.prevBatch != null)
               SliverSafeArea(
                 top: false,
-                sliver: SliverList.builder(
-                  itemCount: rooms.length,
-                  itemBuilder: (BuildContext context, int i) {
-                    final room = rooms[i];
-                    final space = spaceDelegateCandidates[room.id];
-                    return ChatListItem(
-                      room,
-                      space: space,
-                      key: Key('chat_list_item_${room.id}'),
-                      filter: filter,
-                      onTap: () => controller.onChatTap(room),
-                      onLongPress: (context) =>
-                          controller.chatContextAction(room, context, space),
-                      activeChat: controller.activeChat == room.id,
-                    );
-                  },
-                ),
+                sliver: controller.isSearchMode
+                    ? SliverToBoxAdapter(
+                        child: smoothCollapsible(
+                          collapsed: chatsCollapsed,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final room in rooms)
+                                ChatListItem(
+                                  room,
+                                  space: spaceDelegateCandidates[room.id],
+                                  key: Key('chat_list_item_${room.id}'),
+                                  filter: filter,
+                                  onTap: () => controller.onChatTap(room),
+                                  onLongPress: (context) =>
+                                      controller.chatContextAction(
+                                        room,
+                                        context,
+                                        spaceDelegateCandidates[room.id],
+                                      ),
+                                  activeChat: controller.activeChat == room.id,
+                                ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : SliverList.builder(
+                        itemCount: rooms.length,
+                        itemBuilder: (BuildContext context, int i) {
+                          final room = rooms[i];
+                          final space = spaceDelegateCandidates[room.id];
+                          return ChatListItem(
+                            room,
+                            space: space,
+                            key: Key('chat_list_item_${room.id}'),
+                            filter: filter,
+                            onTap: () => controller.onChatTap(room),
+                            onLongPress: (context) => controller
+                                .chatContextAction(room, context, space),
+                            activeChat: controller.activeChat == room.id,
+                          );
+                        },
+                      ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+class _MessageSearchHitTile extends StatelessWidget {
+  final SemanticSearchHit hit;
+  final VoidCallback onTap;
+
+  const _MessageSearchHitTile({required this.hit, required this.onTap});
+
+  InlineSpan _buildHighlightedSnippet(ThemeData theme) {
+    final text = hit.snippet;
+    if (hit.matchedTokens.isEmpty) {
+      return TextSpan(text: text);
+    }
+    final normalized = SemanticMessageSearch.normalize(text);
+    final highlightMask = List<bool>.filled(text.length, false);
+    for (final token in hit.matchedTokens) {
+      if (token.length < 2) continue;
+      var searchFrom = 0;
+      while (searchFrom < normalized.length) {
+        final idx = normalized.indexOf(token, searchFrom);
+        if (idx == -1) break;
+        final end = (idx + token.length).clamp(0, text.length);
+        for (var i = idx; i < end; i++) {
+          highlightMask[i] = true;
+        }
+        searchFrom = idx + token.length;
+      }
+    }
+
+    final spans = <TextSpan>[];
+    var i = 0;
+    while (i < text.length) {
+      final isHighlighted = highlightMask[i];
+      var j = i + 1;
+      while (j < text.length && highlightMask[j] == isHighlighted) {
+        j++;
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(i, j),
+          style: isHighlighted
+              ? TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                )
+              : null,
+        ),
+      );
+      i = j;
+    }
+    return TextSpan(children: spans);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    final isPt = Localizations.localeOf(context).languageCode == 'pt';
+    final roomName = hit.room.getLocalizedDisplayname(MatrixLocals(l10n));
+    final senderName = hit.event.senderFromMemoryOrFallback.calcDisplayname(
+      i18n: MatrixLocals(l10n),
+    );
+    final timeLabel = hit.event.originServerTs.localizedTimeShort(context);
+
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      onTap: onTap,
+      leading: Avatar(
+        mxContent: hit.room.avatar,
+        name: roomName,
+        size: 36,
+        presenceUserId: hit.room.directChatMatrixID,
+      ),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              roomName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+          ),
+          if (hit.isSemanticMatch)
+            Container(
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                isPt ? 'Relacionado' : 'Related',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          Text(
+            timeLabel,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              if (!hit.room.isDirectChat)
+                TextSpan(
+                  text: '$senderName: ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface.withAlpha(200),
+                  ),
+                ),
+              _buildHighlightedSnippet(theme),
+            ],
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.3,
+          ),
+        ),
+      ),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        size: 18,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }

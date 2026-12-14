@@ -15,6 +15,7 @@ import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/semantic_message_search.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -173,6 +174,20 @@ class ChatListController extends State<ChatList>
   Timer? _coolDown;
   SearchUserDirectoryResponse? userSearchResult;
   QueryPublicRoomsResponse? roomSearchResult;
+  List<SemanticSearchHit> messageSearchResults = const [];
+  bool isSearchingMessages = false;
+  int _messageSearchVersion = 0;
+  Timer? _messageSearchTimer;
+  final Set<String> collapsedSearchSections = {};
+
+  bool isSearchSectionCollapsed(String section) =>
+      collapsedSearchSections.contains(section);
+
+  void toggleSearchSection(String section) => setState(() {
+    if (!collapsedSearchSections.remove(section)) {
+      collapsedSearchSections.add(section);
+    }
+  });
 
   bool isSearching = false;
   static const String _serverStoreNamespace = 'com.imfxtech.chat.search.server';
@@ -267,6 +282,46 @@ class ChatListController extends State<ChatList>
     });
   }
 
+  Future<void> _searchMessages(String rawQuery) async {
+    final query = rawQuery.trim();
+    final version = ++_messageSearchVersion;
+    if (query.length < 2) {
+      if (!mounted) return;
+      setState(() {
+        isSearchingMessages = false;
+        messageSearchResults = const [];
+      });
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        isSearchingMessages = true;
+      });
+    }
+
+    final client = Matrix.of(context).client;
+    final hits = await SemanticMessageSearch.searchAcrossRooms(
+      client,
+      query,
+      isCancelled: () =>
+          !mounted || !isSearchMode || version != _messageSearchVersion,
+    );
+
+    if (!mounted || !isSearchMode || version != _messageSearchVersion) return;
+    setState(() {
+      isSearchingMessages = false;
+      messageSearchResults = hits;
+    });
+  }
+
+  void openMessageSearchHit(SemanticSearchHit hit) {
+    final targetPath =
+        '/${Uri(pathSegments: ['rooms', hit.room.id], queryParameters: {'event': hit.event.eventId})}';
+    cancelSearch();
+    context.go(targetPath);
+  }
+
   void onSearchEnter(String text, {bool globalSearch = true}) {
     if (text.isEmpty) {
       cancelSearch(unfocus: false);
@@ -277,6 +332,11 @@ class ChatListController extends State<ChatList>
       isSearchMode = true;
     });
     _coolDown?.cancel();
+    _messageSearchTimer?.cancel();
+    _messageSearchTimer = Timer(
+      const Duration(milliseconds: 260),
+      () => _searchMessages(text),
+    );
     if (globalSearch) {
       _coolDown = Timer(const Duration(milliseconds: 500), _search);
     }
@@ -300,10 +360,15 @@ class ChatListController extends State<ChatList>
   }
 
   void cancelSearch({bool unfocus = true}) {
+    _messageSearchTimer?.cancel();
+    _messageSearchVersion++;
     setState(() {
       searchController.clear();
       isSearchMode = false;
       roomSearchResult = userSearchResult = null;
+      messageSearchResults = const [];
+      collapsedSearchSections.clear();
+      isSearchingMessages = false;
       isSearching = false;
     });
     if (unfocus) searchFocusNode.unfocus();
@@ -334,8 +399,9 @@ class ChatListController extends State<ChatList>
   }
 
   // Needs to match GroupsSpacesEntry for 'separate group' checking.
-  List<Room> get spaces =>
-      Matrix.of(context).client.rooms.where((r) => r.isSpace).toList();
+  List<Room> get spaces => Matrix.of(context).client.rooms
+      .where((r) => r.isSpace && r.membership == Membership.join)
+      .toList();
 
   String? get activeChat => widget.activeChat;
 
@@ -445,6 +511,8 @@ class ChatListController extends State<ChatList>
 
   @override
   void dispose() {
+    _coolDown?.cancel();
+    _messageSearchTimer?.cancel();
     _intentDataStreamSubscription?.cancel();
     _intentFileStreamSubscription?.cancel();
     _onRoomTagUpdate?.cancel();

@@ -14,6 +14,7 @@ import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
+import 'package:fluffychat/pages/chat/typing_indicators.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/room_wallpaper.dart';
@@ -257,6 +258,26 @@ class ChatView extends StatelessWidget {
                         icon: Icon(Icons.call_outlined),
                         onPressed: controller.startOrJoinVideoCall,
                       ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: controller.displayChatDetailsColumn,
+                      builder: (context, isPanelOpen, _) {
+                        final isThreeCol = FluffyThemes.isThreeColumnMode(
+                          context,
+                        );
+                        final active = isThreeCol && isPanelOpen;
+                        return IconButton(
+                          tooltip: L10n.of(context).chatDetails,
+                          icon: Icon(
+                            active
+                                ? Icons.info_rounded
+                                : Icons.info_outline_rounded,
+                            color: active ? theme.colorScheme.primary : null,
+                          ),
+                          onPressed: () =>
+                              controller.openRoomInfoPanel(context),
+                        );
+                      },
+                    ),
                     ChatSettingsPopupMenu(controller.room, true),
                   ],
                 ],
@@ -373,138 +394,156 @@ class ChatView extends StatelessWidget {
                               bottom: 0,
                               left: 0,
                               right: 0,
-                              child: SizeChangedLayoutNotifier(
-                                child: Container(
-                                  key: controller.inputBarKey,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        theme.colorScheme.surface.withAlpha(0),
-                                        theme.colorScheme.surface,
-                                        theme.colorScheme.surface,
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Container(
-                                    margin: EdgeInsets.all(bottomSheetPadding),
-                                    constraints: const BoxConstraints(
-                                      maxWidth: FluffyThemes.maxTimelineWidth,
-                                    ),
-                                    child: controller.room.isExtinct
-                                        ? ElevatedButton.icon(
-                                            icon: const Icon(
-                                              Icons.chevron_right,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TypingIndicators(controller),
+                                  SizeChangedLayoutNotifier(
+                                    child: Container(
+                                      key: controller.inputBarKey,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            theme.colorScheme.surface.withAlpha(
+                                              0,
                                             ),
-                                            label: Text(
-                                              L10n.of(context).enterNewChat,
-                                            ),
-                                            onPressed:
-                                                controller.goToNewRoomAction,
-                                          )
-                                        : controller
-                                                  .room
-                                                  .canSendDefaultMessages &&
-                                              controller.room.membership ==
-                                                  Membership.join
-                                        ? Material(
-                                            clipBehavior: Clip.hardEdge,
-                                            elevation:
-                                                theme.brightness ==
-                                                    Brightness.light
-                                                ? 2
-                                                : 0,
-                                            shadowColor:
-                                                theme.colorScheme.shadow,
-                                            color:
-                                                controller
-                                                    .selectedEvents
-                                                    .isNotEmpty
-                                                ? theme
-                                                      .colorScheme
-                                                      .tertiaryContainer
-                                                : theme.brightness ==
-                                                      Brightness.light
-                                                ? Colors.white
-                                                : theme
-                                                      .colorScheme
-                                                      .surfaceContainer,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(24),
-                                              side: BorderSide(
-                                                color: theme
-                                                    .colorScheme
-                                                    .outlineVariant,
-                                              ),
-                                            ),
-                                            child:
-                                                controller
-                                                        .room
-                                                        .isAbandonedDMRoom ==
-                                                    true
-                                                ? Row(
-                                                    mainAxisAlignment:
-                                                        .spaceEvenly,
-                                                    children: [
-                                                      TextButton.icon(
-                                                        style: TextButton.styleFrom(
-                                                          padding:
-                                                              const EdgeInsets.all(
-                                                                16,
-                                                              ),
-                                                          foregroundColor: theme
-                                                              .colorScheme
-                                                              .error,
-                                                        ),
-                                                        icon: const Icon(
-                                                          Icons
-                                                              .archive_outlined,
-                                                        ),
-                                                        onPressed: controller
-                                                            .leaveChat,
-                                                        label: Text(
-                                                          L10n.of(
-                                                            context,
-                                                          ).leave,
-                                                        ),
-                                                      ),
-                                                      TextButton.icon(
-                                                        style: TextButton.styleFrom(
-                                                          padding:
-                                                              const EdgeInsets.all(
-                                                                16,
-                                                              ),
-                                                        ),
-                                                        icon: const Icon(
-                                                          Icons.forum_outlined,
-                                                        ),
-                                                        onPressed: controller
-                                                            .recreateChat,
-                                                        label: Text(
-                                                          L10n.of(
-                                                            context,
-                                                          ).reopenChat,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  )
-                                                : Column(
-                                                    mainAxisSize: .min,
-                                                    children: [
-                                                      ReplyDisplay(controller),
-                                                      ChatInputRow(controller),
-                                                      ChatEmojiPicker(
-                                                        controller,
-                                                      ),
-                                                    ],
+                                            theme.colorScheme.surface,
+                                            theme.colorScheme.surface,
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Container(
+                                        margin: EdgeInsets.all(
+                                          bottomSheetPadding,
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          maxWidth:
+                                              FluffyThemes.maxTimelineWidth,
+                                        ),
+                                        child: controller.room.isExtinct
+                                            ? ElevatedButton.icon(
+                                                icon: const Icon(
+                                                  Icons.chevron_right,
+                                                ),
+                                                label: Text(
+                                                  L10n.of(context).enterNewChat,
+                                                ),
+                                                onPressed: controller
+                                                    .goToNewRoomAction,
+                                              )
+                                            : controller
+                                                      .room
+                                                      .canSendDefaultMessages &&
+                                                  controller.room.membership ==
+                                                      Membership.join
+                                            ? Material(
+                                                clipBehavior: Clip.hardEdge,
+                                                elevation:
+                                                    theme.brightness ==
+                                                        Brightness.light
+                                                    ? 2
+                                                    : 0,
+                                                shadowColor:
+                                                    theme.colorScheme.shadow,
+                                                color:
+                                                    controller
+                                                        .selectedEvents
+                                                        .isNotEmpty
+                                                    ? theme
+                                                          .colorScheme
+                                                          .tertiaryContainer
+                                                    : theme.brightness ==
+                                                          Brightness.light
+                                                    ? Colors.white
+                                                    : theme
+                                                          .colorScheme
+                                                          .surfaceContainer,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(24),
+                                                  side: BorderSide(
+                                                    color: theme
+                                                        .colorScheme
+                                                        .outlineVariant,
                                                   ),
-                                          )
-                                        : SizedBox.shrink(),
+                                                ),
+                                                child:
+                                                    controller
+                                                            .room
+                                                            .isAbandonedDMRoom ==
+                                                        true
+                                                    ? Row(
+                                                        mainAxisAlignment:
+                                                            .spaceEvenly,
+                                                        children: [
+                                                          TextButton.icon(
+                                                            style: TextButton.styleFrom(
+                                                              padding:
+                                                                  const EdgeInsets.all(
+                                                                    16,
+                                                                  ),
+                                                              foregroundColor:
+                                                                  theme
+                                                                      .colorScheme
+                                                                      .error,
+                                                            ),
+                                                            icon: const Icon(
+                                                              Icons
+                                                                  .archive_outlined,
+                                                            ),
+                                                            onPressed:
+                                                                controller
+                                                                    .leaveChat,
+                                                            label: Text(
+                                                              L10n.of(
+                                                                context,
+                                                              ).leave,
+                                                            ),
+                                                          ),
+                                                          TextButton.icon(
+                                                            style: TextButton.styleFrom(
+                                                              padding:
+                                                                  const EdgeInsets.all(
+                                                                    16,
+                                                                  ),
+                                                            ),
+                                                            icon: const Icon(
+                                                              Icons
+                                                                  .forum_outlined,
+                                                            ),
+                                                            onPressed: controller
+                                                                .recreateChat,
+                                                            label: Text(
+                                                              L10n.of(
+                                                                context,
+                                                              ).reopenChat,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      )
+                                                    : Column(
+                                                        mainAxisSize: .min,
+                                                        children: [
+                                                          ReplyDisplay(
+                                                            controller,
+                                                          ),
+                                                          ChatInputRow(
+                                                            controller,
+                                                          ),
+                                                          ChatEmojiPicker(
+                                                            controller,
+                                                          ),
+                                                        ],
+                                                      ),
+                                              )
+                                            : SizedBox.shrink(),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
                             if (controller.dragging)

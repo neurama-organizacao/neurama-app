@@ -413,61 +413,78 @@ class HtmlMessage extends StatelessWidget {
           ),
         );
       case 'table':
-        return WidgetSpan(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Table(
-              defaultColumnWidth: const IntrinsicColumnWidth(),
-              border: TableBorder.all(color: textColor.withAlpha(100)),
-              children: node.nodes
+        final rawRows = node.nodes
+            .whereType<dom.Element>()
+            .expand(
+              (e) =>
+                  e.localName == 'thead' ||
+                      e.localName == 'tbody' ||
+                      e.localName == 'tfoot'
+                  ? e.nodes.whereType<dom.Element>()
+                  : [e],
+            )
+            .where((e) => e.localName == 'tr')
+            .map(
+              (tr) => tr.nodes
                   .whereType<dom.Element>()
-                  .expand(
-                    (e) =>
-                        e.localName == 'thead' ||
-                            e.localName == 'tbody' ||
-                            e.localName == 'tfoot'
-                        ? e.nodes.whereType<dom.Element>()
-                        : [e],
-                  )
-                  .where((e) => e.localName == 'tr')
-                  .map(
-                    (tr) => TableRow(
-                      children: tr.nodes
-                          .whereType<dom.Element>()
-                          .where(
-                            (e) => e.localName == 'td' || e.localName == 'th',
-                          )
-                          .map(
-                            (cell) => Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
+                  .where((e) => e.localName == 'td' || e.localName == 'th')
+                  .toList(),
+            )
+            .where((cells) => cells.isNotEmpty)
+            .toList();
+        if (rawRows.isEmpty) return const TextSpan();
+        final maxColumns = rawRows.fold<int>(
+          0,
+          (maxCols, row) => row.length > maxCols ? row.length : maxCols,
+        );
+        return WidgetSpan(
+          child: _ScrollableHtmlTable(
+            borderColor: textColor.withAlpha(80),
+            textColor: textColor,
+            columnCount: maxColumns,
+            rows: rawRows
+                .map(
+                  (cells) => TableRow(
+                    children: [
+                      for (var col = 0; col < maxColumns; col++)
+                        if (col < cells.length)
+                          Container(
+                            color: cells[col].localName == 'th'
+                                ? textColor.withAlpha(18)
+                                : null,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 220),
                               child: Text.rich(
                                 TextSpan(
                                   children: _renderWithLineBreaks(
-                                    cell.nodes,
+                                    cells[col].nodes,
                                     context,
                                     depth: depth,
                                   ),
-                                  style: cell.localName == 'th'
+                                  style: cells[col].localName == 'th'
                                       ? const TextStyle(
                                           fontWeight: FontWeight.bold,
                                         )
                                       : null,
                                 ),
                                 style: TextStyle(
-                                  fontSize: fontSize,
+                                  fontSize: (fontSize * 0.92).clamp(11.0, 20.0),
                                   color: textColor,
+                                  height: 1.3,
                                 ),
                               ),
                             ),
                           )
-                          .toList(),
-                    ),
-                  )
-                  .toList(),
-            ),
+                        else
+                          const SizedBox.shrink(),
+                    ],
+                  ),
+                )
+                .toList(),
           ),
         );
       case 'thead':
@@ -638,6 +655,163 @@ class HtmlMessage extends StatelessWidget {
       textColor: textColor,
       linkColor: linkStyle.color ?? textColor,
       fontSize: fontSize,
+    );
+  }
+}
+
+class _ScrollableHtmlTable extends StatefulWidget {
+  final List<TableRow> rows;
+  final Color borderColor;
+  final Color textColor;
+  final int columnCount;
+
+  const _ScrollableHtmlTable({
+    required this.rows,
+    required this.borderColor,
+    required this.textColor,
+    required this.columnCount,
+  });
+
+  @override
+  State<_ScrollableHtmlTable> createState() => _ScrollableHtmlTableState();
+}
+
+class _ScrollableHtmlTableState extends State<_ScrollableHtmlTable> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildTable() => Table(
+    defaultColumnWidth: const IntrinsicColumnWidth(),
+    border: TableBorder.all(
+      color: widget.borderColor,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    children: widget.rows,
+  );
+
+  void _openFullScreenTable(BuildContext context) {
+    final horizontalController = ScrollController();
+    final verticalController = ScrollController();
+    final isPt = Localizations.localeOf(context).languageCode == 'pt';
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(dialogContext).width - 32,
+              maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.85,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isPt ? 'Tabela' : 'Table',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: L10n.of(dialogContext).close,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Flexible(
+                  child: Scrollbar(
+                    controller: verticalController,
+                    thumbVisibility: true,
+                    interactive: true,
+                    child: SingleChildScrollView(
+                      controller: verticalController,
+                      padding: const EdgeInsets.all(12),
+                      child: Scrollbar(
+                        controller: horizontalController,
+                        thumbVisibility: true,
+                        interactive: true,
+                        scrollbarOrientation: ScrollbarOrientation.bottom,
+                        child: SingleChildScrollView(
+                          controller: horizontalController,
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildTable(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).whenComplete(() {
+      horizontalController.dispose();
+      verticalController.dispose();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isPt = Localizations.localeOf(context).languageCode == 'pt';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.columnCount >= 4)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _openFullScreenTable(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: widget.textColor.withAlpha(190),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                icon: const Icon(Icons.open_in_full_rounded, size: 13),
+                label: Text(isPt ? 'Expandir tabela' : 'Expand table'),
+              ),
+            ),
+          Scrollbar(
+            controller: _scrollController,
+            thumbVisibility: true,
+            interactive: true,
+            scrollbarOrientation: ScrollbarOrientation.bottom,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildTable(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

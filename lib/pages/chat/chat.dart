@@ -16,10 +16,10 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/enter_key_newline.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/room_info_panel.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
-import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
@@ -189,6 +189,14 @@ class ChatController extends State<ChatPageWithRoom>
 
   bool _scrolledUp = false;
 
+  bool _stickToBottom = true;
+
+  bool _isAutoScrolling = false;
+
+  String? _lastTrackedLatestEventId;
+
+  int? _lastTrackedLatestBodyLength;
+
   bool get showScrollDownButton =>
       _scrolledUp || timeline?.allowNewEvent == false;
 
@@ -278,10 +286,13 @@ class ChatController extends State<ChatPageWithRoom>
       return;
     }
     if (!scrollController.hasClients) return;
+    if (_isAutoScrolling) return;
     if (timeline?.allowNewEvent == false ||
-        scrollController.position.pixels > 12 && _scrolledUp == false) {
+        scrollController.position.pixels > 24 && _scrolledUp == false) {
+      _stickToBottom = false;
       setState(() => _scrolledUp = true);
-    } else if (scrollController.position.pixels <= 12) {
+    } else if (scrollController.position.pixels <= 24) {
+      _stickToBottom = true;
       if (_scrolledUp) {
         setState(() => _scrolledUp = false);
       }
@@ -555,19 +566,101 @@ class ChatController extends State<ChatPageWithRoom>
 
   String? animateInEventId;
 
+  bool get _isSmallOrDirectConversation {
+    if (room.isDirectChat) return true;
+    final joinedCount = room.summary.mJoinedMemberCount;
+    return joinedCount != null && joinedCount <= 2;
+  }
+
   Future<void> _insert(int index) async {
     if (index > 0) return;
     final firstEvent = timeline?.events.firstOrNull;
     final eventId = firstEvent?.transactionId ?? firstEvent?.eventId;
     animateInEventId = eventId;
+    final isOwnMessage =
+        firstEvent != null && firstEvent.senderId == sendingClient.userID;
+    _scrollToBottomIfNear(force: isOwnMessage || _isSmallOrDirectConversation);
     await Future.delayed(FluffyThemes.animationDuration);
     if (animateInEventId == eventId) animateInEventId = null;
   }
 
+  void _scrollToBottomIfNear({bool force = false}) {
+    if (!mounted) return;
+    if (force) {
+      _stickToBottom = true;
+    }
+    if (timeline?.allowNewEvent == false) {
+      if (force) {
+        unawaited(scrollDown());
+      }
+      return;
+    }
+    if (!scrollController.hasClients) return;
+    final currentPixels = scrollController.position.pixels;
+    final shouldFollow = force || _stickToBottom || currentPixels <= 120;
+    if (!shouldFollow) return;
+    _stickToBottom = true;
+    if (_scrolledUp) {
+      setState(() => _scrolledUp = false);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scrollController.hasClients) return;
+      final pixels = scrollController.position.pixels;
+      if (pixels <= 0) return;
+      _isAutoScrolling = true;
+      final durationMs = (360 + (pixels / 8).round()).clamp(380, 700);
+      scrollController
+          .animateTo(
+            0,
+            duration: Duration(milliseconds: durationMs),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+            _isAutoScrolling = false;
+            if (mounted &&
+                scrollController.hasClients &&
+                scrollController.position.pixels <= 24 &&
+                _scrolledUp) {
+              setState(() => _scrolledUp = false);
+            }
+          });
+    });
+  }
+
   void updateView() {
     if (!mounted) return;
+    final currentTimeline = timeline;
+    final latestEvent = currentTimeline?.events.firstOrNull;
+    final latestEventId = latestEvent?.transactionId ?? latestEvent?.eventId;
+    final latestBodyLength = latestEvent == null || currentTimeline == null
+        ? null
+        : latestEvent.getDisplayEvent(currentTimeline).body.length;
+
+    final isNewLatestMessage =
+        _lastTrackedLatestEventId != null &&
+        latestEventId != null &&
+        latestEventId != _lastTrackedLatestEventId;
+    final isLatestMessageEdited =
+        _lastTrackedLatestEventId != null &&
+        latestEventId == _lastTrackedLatestEventId &&
+        latestBodyLength != null &&
+        latestBodyLength != _lastTrackedLatestBodyLength;
+
+    if (latestEventId != null) {
+      _lastTrackedLatestEventId = latestEventId;
+      _lastTrackedLatestBodyLength = latestBodyLength;
+    }
     setReadMarker();
     setState(() {});
+    if (isNewLatestMessage) {
+      final isOwnMessage =
+          latestEvent != null && latestEvent.senderId == sendingClient.userID;
+      _scrollToBottomIfNear(
+        force: isOwnMessage || _isSmallOrDirectConversation,
+      );
+    } else if (isLatestMessageEdited && _stickToBottom) {
+      _scrollToBottomIfNear(force: true);
+    }
   }
 
   Future<void>? loadTimelineFuture;
@@ -787,6 +880,7 @@ class ChatController extends State<ChatPageWithRoom>
       editEvent = null;
       pendingText = '';
     });
+    _scrollToBottomIfNear(force: true);
   }
 
   Future<void> sendFileAction({FileType type = FileType.any}) async {
@@ -999,6 +1093,7 @@ class ChatController extends State<ChatPageWithRoom>
     setState(() {
       replyEvent = null;
     });
+    _scrollToBottomIfNear(force: true);
     return;
   }
 
@@ -1284,6 +1379,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   Future<void> scrollDown() async {
+    _stickToBottom = true;
     if (!timeline!.allowNewEvent) {
       setState(() {
         timeline = null;
@@ -1297,7 +1393,23 @@ class ChatController extends State<ChatPageWithRoom>
       });
       await loadTimelineFuture;
     }
-    scrollController.jumpTo(0);
+    if (!scrollController.hasClients) return;
+    final pixels = scrollController.position.pixels;
+    if (pixels <= 0) return;
+    _isAutoScrolling = true;
+    final durationMs = (360 + (pixels / 8).round()).clamp(380, 700);
+    await scrollController
+        .animateTo(
+          0,
+          duration: Duration(milliseconds: durationMs),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() {
+          _isAutoScrolling = false;
+          if (mounted && _scrolledUp) {
+            setState(() => _scrolledUp = false);
+          }
+        });
   }
 
   void onEmojiSelected(_, Emoji? emoji) {
@@ -1653,11 +1765,47 @@ class ChatController extends State<ChatPageWithRoom>
 
   late final ValueNotifier<bool> _displayChatDetailsColumn;
 
+  ValueListenable<bool> get displayChatDetailsColumn =>
+      _displayChatDetailsColumn;
+
   Future<void> toggleDisplayChatDetailsColumn() async {
     await AppSettings.displayChatDetailsColumn.setItem(
       !_displayChatDetailsColumn.value,
     );
     _displayChatDetailsColumn.value = !_displayChatDetailsColumn.value;
+  }
+
+  void openRoomInfoPanel(BuildContext context) {
+    if (FluffyThemes.isThreeColumnMode(context)) {
+      toggleDisplayChatDetailsColumn();
+      return;
+    }
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: L10n.of(context).chatDetails,
+      barrierColor: Colors.black45,
+      transitionDuration: FluffyThemes.animationDuration,
+      pageBuilder: (dialogContext, _, _) => Align(
+        alignment: Alignment.centerRight,
+        child: SizedBox(
+          width: MediaQuery.sizeOf(dialogContext).width.clamp(280.0, 340.0),
+          height: double.infinity,
+          child: RoomInfoPanel(
+            controller: this,
+            closeOnNavigate: true,
+            onClose: () => Navigator.of(dialogContext).pop(),
+          ),
+        ),
+      ),
+      transitionBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            .animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+            ),
+        child: child,
+      ),
+    );
   }
 
   @override
@@ -1677,27 +1825,46 @@ class ChatController extends State<ChatPageWithRoom>
           Expanded(child: ChatView(this)),
           ValueListenableBuilder(
             valueListenable: _displayChatDetailsColumn,
-            builder: (context, displayChatDetailsColumn, _) =>
-                !FluffyThemes.isThreeColumnMode(context) ||
-                    room.membership != Membership.join ||
-                    !displayChatDetailsColumn
-                ? const SizedBox(height: double.infinity, width: 0)
-                : Container(
-                    width: FluffyThemes.columnWidth,
-                    clipBehavior: Clip.hardEdge,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(width: 1, color: theme.dividerColor),
-                      ),
-                    ),
-                    child: ChatDetails(
-                      roomId: roomId,
-                      embeddedCloseButton: IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: toggleDisplayChatDetailsColumn,
-                      ),
+            builder: (context, displayChatDetailsColumn, _) {
+              final showPanel =
+                  FluffyThemes.isThreeColumnMode(context) &&
+                  room.membership == Membership.join &&
+                  displayChatDetailsColumn;
+              return ClipRect(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  width: showPanel ? 312 : 0,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    border: showPanel
+                        ? Border(
+                            left: BorderSide(
+                              width: 1,
+                              color: theme.dividerColor,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    minWidth: 312,
+                    maxWidth: 312,
+                    child: AnimatedOpacity(
+                      opacity: showPanel ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      child: showPanel
+                          ? RoomInfoPanel(
+                              controller: this,
+                              onClose: toggleDisplayChatDetailsColumn,
+                            )
+                          : const SizedBox.shrink(),
                     ),
                   ),
+                ),
+              );
+            },
           ),
         ],
       ),
