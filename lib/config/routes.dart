@@ -76,8 +76,15 @@ abstract class AppRoutes {
       routes: [
         GoRoute(
           path: 'sign_in',
-          pageBuilder: (context, state) =>
-              defaultPageBuilder(context, state, SignInPage(signUp: false)),
+          pageBuilder: (context, state) => defaultPageBuilder(
+            context,
+            state,
+            SignInPage(
+              signUp: false,
+              initialCode: state.uri.queryParameters['code'],
+              initialServer: state.uri.queryParameters['server'],
+            ),
+          ),
           redirect: loggedInRedirect,
         ),
         GoRoute(

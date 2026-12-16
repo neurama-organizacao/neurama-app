@@ -8,6 +8,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/sign_in/view_model/model/public_homeserver_data.dart';
 import 'package:fluffychat/pages/sign_in/view_model/sign_in_view_model.dart';
+import 'package:fluffychat/utils/hub_connect_deeplink.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/sign_in_flows/check_homeserver.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
@@ -18,7 +19,15 @@ import 'package:url_launcher/url_launcher_string.dart';
 
 class SignInPage extends StatelessWidget {
   final bool signUp;
-  const SignInPage({required this.signUp, super.key});
+  final String? initialCode;
+  final String? initialServer;
+
+  const SignInPage({
+    required this.signUp,
+    this.initialCode,
+    this.initialServer,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +38,7 @@ class SignInPage extends StatelessWidget {
         final state = viewModel.value;
         final publicHomeservers = state.filteredPublicHomeservers;
         final selectedHomserver = state.selectedHomeserver;
-        return LoginScaffold(
+        final scaffold = LoginScaffold(
           appBar: AppBar(
             leading:
                 state.loginLoading.connectionState == ConnectionState.waiting
@@ -241,7 +250,94 @@ class SignInPage extends StatelessWidget {
                   ),
           ),
         );
+        if (initialCode == null && initialServer == null) {
+          return scaffold;
+        }
+        return _HubAutoConnectHost(
+          initialCode: initialCode,
+          initialServer: initialServer,
+          signUp: signUp,
+          viewModel: viewModel,
+          child: scaffold,
+        );
       },
     );
   }
+}
+
+class _HubAutoConnectHost extends StatefulWidget {
+  final String? initialCode;
+  final String? initialServer;
+  final bool signUp;
+  final SignInViewModel viewModel;
+  final Widget child;
+
+  const _HubAutoConnectHost({
+    required this.initialCode,
+    required this.initialServer,
+    required this.signUp,
+    required this.viewModel,
+    required this.child,
+  });
+
+  @override
+  State<_HubAutoConnectHost> createState() => _HubAutoConnectHostState();
+}
+
+class _HubAutoConnectHostState extends State<_HubAutoConnectHost> {
+  bool _triggered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_triggered && mounted) {
+        _triggered = true;
+        _connectFromHub();
+      }
+    });
+  }
+
+  Future<void> _connectFromHub() async {
+    widget.viewModel.setLoginLoading(const AsyncSnapshot.waiting());
+    try {
+      var server = normalizeAllowedHomeserver(widget.initialServer);
+      if (server == null && widget.initialCode != null) {
+        server = await resolveHubAppCode(widget.initialCode!);
+      }
+      if (!mounted) return;
+      if (server == null) {
+        widget.viewModel.setLoginLoading(const AsyncSnapshot.nothing());
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Não foi possível ler o servidor pelo QR Code. Tente novamente.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      widget.viewModel.filterTextController.text = server;
+      await connectToHomeserverFlow(
+        PublicHomeserverData(name: server),
+        context,
+        widget.viewModel.setLoginLoading,
+        widget.signUp,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      widget.viewModel.setLoginLoading(const AsyncSnapshot.nothing());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Código do QR Code inválido ou expirado. Gere um novo no HUB.',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -9,6 +9,7 @@ import 'package:fluffychat/config/routes.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/hub_connect_deeplink.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
 import 'package:fluffychat/widgets/layouts/call_overlay.dart';
 import 'package:fluffychat/widgets/neurama_intro_overlay.dart';
@@ -53,6 +54,12 @@ class FluffyChatApp extends StatelessWidget {
       }.contains(state.uri.scheme)) {
         Logs().d('Ignore content sharing handling in go router', state.uri);
         return '/';
+      }
+
+      // Deep link de conexão pelo QR Code do HUB Neurama:
+      final hubTarget = parseHubConnectDeepLink(state.uri);
+      if (hubTarget != null) {
+        return buildSignInConnectRoute(hubTarget);
       }
 
       // Pass deep links to app:
