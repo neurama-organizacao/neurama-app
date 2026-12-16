@@ -38,41 +38,20 @@ void main() {
     return controller;
   }
 
-  testWidgets('mostra o campo Servidor: com exemplo de endereço', (
-    tester,
-  ) async {
-    await pumpField(tester, readOnly: false);
-
-    final field = tester.widget<TextField>(find.byType(TextField));
-    expect(field.decoration?.labelText, 'Servidor:');
-    expect(field.decoration?.hintText, 'chat.exemplo.vps.imfxtech.com');
-  });
-
-  testWidgets('sugere o domínio do VPS enquanto digita', (tester) async {
-    await pumpField(tester, readOnly: false);
-
-    expect(find.byType(ListTile), findsNothing);
-
-    await tester.enterText(find.byType(TextField), 'chat.exemplo');
-    await tester.pump();
-
-    expect(
-      find.widgetWithText(ListTile, 'chat.exemplo.vps.imfxtech.com'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('tocar na sugestão preenche o campo com o endereço completo', (
+  testWidgets('mostra o campo Servidor: sem preenchimento automático', (
     tester,
   ) async {
     final controller = await pumpField(tester, readOnly: false);
 
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration?.labelText, 'Servidor:');
+    expect(field.decoration?.hintText, isNull);
+    expect(controller.text, isEmpty);
+
     await tester.enterText(find.byType(TextField), 'chat');
     await tester.pump();
-    await tester.tap(find.widgetWithText(ListTile, 'chat.vps.imfxtech.com'));
-    await tester.pump();
 
-    expect(controller.text, 'chat.vps.imfxtech.com');
     expect(find.byType(ListTile), findsNothing);
+    expect(controller.text, 'chat');
   });
 }
