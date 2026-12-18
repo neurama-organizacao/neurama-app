@@ -2613,5 +2613,11 @@
   "preferSpeaker": "Preferir alto-falante",
   "unexpectedErrorOccurded": "Infelizmente ocorreu um erro inesperado: {msg}",
   "incomingCallFrom": "Chamada recebida de {user}",
-  "serverRespondedWithError": "O servidor respondeu com um erro: {error}"
+  "serverRespondedWithError": "O servidor respondeu com um erro: {error}",
+    "attachmentMenuTitle": "Adicionar à conversa",
+    "attachmentCamera": "Câmera",
+    "attachmentFile": "Arquivo",
+    "attachmentVideo": "Vídeo",
+    "attachmentLocation": "Localização",
+    "attachmentPoll": "Enquete"
 }

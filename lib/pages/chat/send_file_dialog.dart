@@ -14,6 +14,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/image_edit_geometry.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
+import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -49,6 +50,7 @@ class SendFileDialog extends StatefulWidget {
 
 class SendFileDialogState extends State<SendFileDialog> {
   bool compress = true;
+  bool _sending = false;
 
   /// Images smaller than 20kb don't need compression.
   static const int minSizeToCompress = 20 * 1000;
@@ -82,7 +84,37 @@ class SendFileDialogState extends State<SendFileDialog> {
     });
   }
 
-  Future<void> _send(String? uniqueFileType) async {
+  Future<void> _send() async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    // This dialog is dismissed during upload. Use the chat's context to
+    // report failures after the dialog State has been disposed.
+    final outerContext = widget.outerContext;
+    final label = _labelTextController.text.trim();
+    try {
+      await _sendFiles(label);
+    } catch (error, stackTrace) {
+      Logs().e('Attachment send failed', error, stackTrace);
+      if (!outerContext.mounted) return;
+      await showAdaptiveDialog<void>(
+        context: outerContext,
+        builder: (context) => AlertDialog.adaptive(
+          title: Text(L10n.of(context).couldNotBeSent),
+          content: Text(error.toLocalizedString(context)),
+          actions: [
+            AdaptiveDialogAction(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(L10n.of(context).close),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _sendFiles(String label) async {
     final l10n = L10n.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
@@ -149,10 +181,8 @@ class SendFileDialogState extends State<SendFileDialog> {
           throw FileTooBigMatrixException(file.bytes.length, maxUploadSize);
         }
 
-        final label = _labelTextController.text.trim();
-
         try {
-          await widget.room.sendFileEvent(
+          final eventId = await widget.room.sendFileEvent(
             file,
             thumbnail: thumbnail,
             shrinkImageMaxDimension: compress ? 1600 : null,
@@ -160,6 +190,7 @@ class SendFileDialogState extends State<SendFileDialog> {
             threadRootEventId: widget.threadRootEventId,
             threadLastEventId: widget.threadLastEventId,
           );
+          if (eventId == null) throw l10n.couldNotBeSent;
         } on MatrixException catch (e) {
           final retryAfterMs = e.retryAfterMs;
           if (e.error != MatrixError.M_LIMIT_EXCEEDED || retryAfterMs == null) {
@@ -171,12 +202,15 @@ class SendFileDialogState extends State<SendFileDialog> {
 
           await Future.delayed(retryAfterDuration);
 
-          await widget.room.sendFileEvent(
+          final eventId = await widget.room.sendFileEvent(
             file,
             thumbnail: thumbnail,
             shrinkImageMaxDimension: compress ? 1600 : null,
             extraContent: label.isEmpty ? null : {'body': label},
+            threadRootEventId: widget.threadRootEventId,
+            threadLastEventId: widget.threadLastEventId,
           );
+          if (eventId == null) throw l10n.couldNotBeSent;
         }
       }
     } finally {
@@ -464,7 +498,7 @@ class SendFileDialogState extends State<SendFileDialog> {
               child: Text(L10n.of(context).cancel),
             ),
             AdaptiveDialogAction(
-              onPressed: () => _send(uniqueFileType),
+              onPressed: _sending ? null : _send,
               child: Text(L10n.of(context).send),
             ),
           ],

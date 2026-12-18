@@ -2812,5 +2812,11 @@
         }
     },
     "chatWallpaperDescription": "Only for you, in this chat. Without it, the wallpaper from Settings is used.",
-    "removeChatWallpaper": "Remove chat wallpaper"
+    "removeChatWallpaper": "Remove chat wallpaper",
+    "attachmentMenuTitle": "Add to conversation",
+    "attachmentCamera": "Camera",
+    "attachmentFile": "File",
+    "attachmentVideo": "Video",
+    "attachmentLocation": "Location",
+    "attachmentPoll": "Poll"
 }

@@ -1993,5 +1993,11 @@
     "@unbanFromChat": {
         "type": "String",
         "placeholders": {}
-    }
+    },
+    "attachmentMenuTitle": "Adicionar à conversa",
+    "attachmentCamera": "Câmera",
+    "attachmentFile": "Arquivo",
+    "attachmentVideo": "Vídeo",
+    "attachmentLocation": "Localização",
+    "attachmentPoll": "Enquete"
 }

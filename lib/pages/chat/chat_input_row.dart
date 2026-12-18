@@ -18,6 +18,7 @@ import 'package:matrix/matrix.dart';
 
 import '../../config/themes.dart';
 import 'chat.dart';
+import 'chat_attachment_button.dart';
 import 'input_bar.dart';
 
 class ChatInputRow extends StatelessWidget {
@@ -141,100 +142,41 @@ class ChatInputRow extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(),
                     clipBehavior: Clip.hardEdge,
-                    child: PopupMenuButton<AddPopupMenuActions>(
-                      useRootNavigator: true,
-                      icon: const Icon(Icons.add_circle_outline),
-                      iconColor: theme.colorScheme.onPrimaryContainer,
+                    child: ChatAttachmentButton<AddPopupMenuActions>(
                       onSelected: controller.onAddPopupMenuButtonSelected,
-                      itemBuilder: (BuildContext context) => [
+                      actions: [
                         if (PlatformInfos.isMobile)
-                          PopupMenuItem(
-                            value: AddPopupMenuActions.location,
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    theme.colorScheme.onPrimaryContainer,
-                                foregroundColor:
-                                    theme.colorScheme.primaryContainer,
-                                child: const Icon(Icons.gps_fixed_outlined),
-                              ),
-                              title: Text(L10n.of(context).shareLocation),
-                              contentPadding: const EdgeInsets.all(0),
-                            ),
-                          ),
-                        PopupMenuItem(
-                          value: AddPopupMenuActions.poll,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  theme.colorScheme.onPrimaryContainer,
-                              foregroundColor:
-                                  theme.colorScheme.primaryContainer,
-                              child: const Icon(Icons.poll_outlined),
-                            ),
-                            title: Text(L10n.of(context).startPoll),
-                            contentPadding: const EdgeInsets.all(0),
-                          ),
-                        ),
-                        PopupMenuDivider(),
-                        if (PlatformInfos.isMobile) ...[
-                          PopupMenuItem(
-                            value: AddPopupMenuActions.videoCamera,
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    theme.colorScheme.onPrimaryContainer,
-                                foregroundColor:
-                                    theme.colorScheme.primaryContainer,
-                                child: const Icon(Icons.videocam_outlined),
-                              ),
-                              title: Text(L10n.of(context).recordAVideo),
-                              contentPadding: const EdgeInsets.all(0),
-                            ),
-                          ),
-                          PopupMenuItem(
+                          ChatAttachmentAction(
                             value: AddPopupMenuActions.photoCamera,
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    theme.colorScheme.onPrimaryContainer,
-                                foregroundColor:
-                                    theme.colorScheme.primaryContainer,
-                                child: const Icon(Icons.camera_alt_outlined),
-                              ),
-                              title: Text(L10n.of(context).takeAPhoto),
-                              contentPadding: const EdgeInsets.all(0),
-                            ),
+                            icon: Icons.camera_alt_outlined,
+                            label: L10n.of(context).attachmentCamera,
                           ),
-                          PopupMenuDivider(),
-                        ],
-                        PopupMenuItem(
+                        ChatAttachmentAction(
                           value: AddPopupMenuActions.media,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  theme.colorScheme.onPrimaryContainer,
-                              foregroundColor:
-                                  theme.colorScheme.primaryContainer,
-                              child: const Icon(Icons.image_outlined),
-                            ),
-                            title: Text(L10n.of(context).openGallery),
-                            contentPadding: const EdgeInsets.all(0),
-                          ),
+                          icon: Icons.photo_library_outlined,
+                          label: L10n.of(context).gallery,
                         ),
-                        PopupMenuItem(
+                        ChatAttachmentAction(
                           value: AddPopupMenuActions.file,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  theme.colorScheme.onPrimaryContainer,
-                              foregroundColor:
-                                  theme.colorScheme.primaryContainer,
-                              child: const Icon(Icons.attachment_outlined),
-                            ),
-                            title: Text(L10n.of(context).sendFile),
-                            contentPadding: const EdgeInsets.all(0),
+                          icon: Icons.attach_file_rounded,
+                          label: L10n.of(context).attachmentFile,
+                        ),
+                        if (PlatformInfos.isMobile)
+                          ChatAttachmentAction(
+                            value: AddPopupMenuActions.videoCamera,
+                            icon: Icons.videocam_outlined,
+                            label: L10n.of(context).attachmentVideo,
                           ),
+                        if (PlatformInfos.isMobile)
+                          ChatAttachmentAction(
+                            value: AddPopupMenuActions.location,
+                            icon: Icons.location_on_outlined,
+                            label: L10n.of(context).attachmentLocation,
+                          ),
+                        ChatAttachmentAction(
+                          value: AddPopupMenuActions.poll,
+                          icon: Icons.poll_outlined,
+                          label: L10n.of(context).attachmentPoll,
                         ),
                       ],
                     ),

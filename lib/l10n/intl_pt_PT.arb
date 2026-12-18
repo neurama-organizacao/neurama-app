@@ -2205,5 +2205,11 @@
     "appDescription": "Mensagens criptografadas, descentralizadas e fáceis de usar.",
     "signIn": "Conectar",
     "homeserverLabel": "Servidor:",
-    "pleaseEnterTheServer": "Informe o servidor"
+    "pleaseEnterTheServer": "Informe o servidor",
+    "attachmentMenuTitle": "Adicionar à conversa",
+    "attachmentCamera": "Câmara",
+    "attachmentFile": "Ficheiro",
+    "attachmentVideo": "Vídeo",
+    "attachmentLocation": "Localização",
+    "attachmentPoll": "Sondagem"
 }
