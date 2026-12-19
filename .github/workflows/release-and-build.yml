@@ -569,6 +569,10 @@ jobs:
           path: dist
       - uses: actions/download-artifact@v8
         with:
+          name: neu-app-android-aab
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
           name: neu-app-ios
           path: dist
       - uses: actions/download-artifact@v8
@@ -592,7 +596,7 @@ jobs:
             IOS_NOTE="iOS build is unsigned (--no-codesign) — needs an Apple Developer certificate/provisioning profile to install on a real device. Android APK is signed with our release keystore and ready to install."
           fi
           NOTES="$IOS_NOTE"
-          ASSETS=(dist/neu-app-"$NEW_VERSION".apk dist/neu-app-"$NEW_VERSION"*.ipa)
+          ASSETS=(dist/neu-app-"$NEW_VERSION".apk dist/neu-app-"$NEW_VERSION".aab dist/neu-app-"$NEW_VERSION"*.ipa)
           if [ "$MACOS_RESULT" = "success" ]; then
             if [ "$MACOS_SIGNED" = "true" ]; then
               MACOS_NOTE="macOS .dmg is signed with Developer ID and notarized by Apple."
