@@ -619,7 +619,8 @@ jobs:
     needs: [bump-version, create-release]
     # always(): sem ele, uma falha do build-macos pularia o aviso.
     if: always() && needs.create-release.result == 'success'
-    permissions: {}
+    permissions:
+      contents: read # o aviso lê as notas da release
     uses: ./.github/workflows/matrix_notify.yaml
     with:
       release_tag: ${{ needs.bump-version.outputs.tag }}

@@ -89,7 +89,7 @@ gh workflow run release-and-build.yml -R neurama-organizacao/neurama-app --ref m
 | `build-macos` | DMG arm64 assinado com Developer ID e notarizado (`scripts/notarize-dmg.sh`). Sem os secrets de macOS, sai sem assinatura e com aviso | GitHub Release. Falha aqui não bloqueia a Release, ela sai sem o DMG |
 | `build-macos-store` | `.pkg` assinado | App Store Connect (Mac App Store) via `xcrun altool --upload-app --type macos`. Fica fora da Release e não bloqueia nada. Sem os secrets, pula os passos e deixa aviso |
 | `create-release` | `gh release create vX.Y.Z`, título "Neu App X.Y.Z", APK, AAB, IPA e DMG (se o macOS passou), notas automáticas | GitHub Releases de `neurama-organizacao/neurama-app`. Só roda se bump, Android e iOS passaram |
-| `notify-release` | aviso "Novo release" com o link da GitHub Release, via `.github/workflows/matrix_notify.yaml` | Sala Matrix `MATRIX_RELEASE_ROOM_ID`. Só roda se `create-release` passou. Sem os secrets, pula com aviso. Falha aqui não afeta a Release, que já saiu |
+| `notify-release` | aviso "Novo release" com o link da GitHub Release e os títulos dos PRs que entraram (até 20), via `.github/workflows/matrix_notify.yaml` | Sala Matrix `MATRIX_RELEASE_ROOM_ID`. Só roda se `create-release` passou. Sem os secrets, pula com aviso. Falha aqui não afeta a Release, que já saiu |
 
 - Não publica Windows, Linux, Snap, Docker, Web nem F-Droid. Nada usa fastlane.
 - TestFlight e App Store Connect: o upload só entrega o build. Mandar para revisão da Apple e liberar para usuários é passo humano no App Store Connect.
