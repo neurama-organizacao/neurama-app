@@ -612,3 +612,18 @@ jobs:
             --title "Neu App $NEW_VERSION" \
             --generate-notes \
             --notes "$NOTES"
+
+  # Avisa a sala Matrix de releases. Não usa "on: release" porque uma release
+  # criada com o GITHUB_TOKEN não dispara outros workflows.
+  notify-release:
+    needs: [bump-version, create-release]
+    # always(): sem ele, uma falha do build-macos pularia o aviso.
+    if: always() && needs.create-release.result == 'success'
+    permissions: {}
+    uses: ./.github/workflows/matrix_notify.yaml
+    with:
+      release_tag: ${{ needs.bump-version.outputs.tag }}
+    secrets:
+      MATRIX_HOMESERVER: ${{ secrets.MATRIX_HOMESERVER }}
+      MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN }}
+      MATRIX_RELEASE_ROOM_ID: ${{ secrets.MATRIX_RELEASE_ROOM_ID }}
