@@ -89,6 +89,7 @@ gh workflow run release-and-build.yml -R neurama-organizacao/neurama-app --ref m
 | `build-macos` | DMG arm64 assinado com Developer ID e notarizado (`scripts/notarize-dmg.sh`). Sem os secrets de macOS, sai sem assinatura e com aviso | GitHub Release. Falha aqui não bloqueia a Release, ela sai sem o DMG |
 | `build-macos-store` | `.pkg` assinado | App Store Connect (Mac App Store) via `xcrun altool --upload-app --type macos`. Fica fora da Release e não bloqueia nada. Sem os secrets, pula os passos e deixa aviso |
 | `create-release` | `gh release create vX.Y.Z`, título "Neu App X.Y.Z", APK, AAB, IPA e DMG (se o macOS passou), notas automáticas | GitHub Releases de `neurama-organizacao/neurama-app`. Só roda se bump, Android e iOS passaram |
+| `notify-release` | aviso "Novo release" com o link da GitHub Release, via `.github/workflows/matrix_notify.yaml` | Sala Matrix `MATRIX_RELEASE_ROOM_ID`. Só roda se `create-release` passou. Sem os secrets, pula com aviso. Falha aqui não afeta a Release, que já saiu |
 
 - Não publica Windows, Linux, Snap, Docker, Web nem F-Droid. Nada usa fastlane.
 - TestFlight e App Store Connect: o upload só entrega o build. Mandar para revisão da Apple e liberar para usuários é passo humano no App Store Connect.
@@ -121,6 +122,7 @@ A publicação está concluída quando:
 - Apple (API do App Store Connect, usada por iOS e macOS): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`.
 - iOS: `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_APP_BASE64`, `IOS_PROVISIONING_PROFILE_SHARE_BASE64`, `IOS_PROVISIONING_PROFILE_NOTIFICATION_BASE64`, `IOS_TEAM_ID`.
 - macOS DMG: `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD`. Mac App Store: `MACOS_APPSTORE_CERTIFICATE_P12_BASE64`, `MACOS_APPSTORE_CERTIFICATE_PASSWORD`, `MACOS_INSTALLER_CERTIFICATE_P12_BASE64`, `MACOS_INSTALLER_CERTIFICATE_PASSWORD`, `MACOS_PROVISIONING_PROFILE_STORE_BASE64`.
+- Avisos no Matrix (`matrix_notify.yaml`): `MATRIX_HOMESERVER`, `MATRIX_ACCESS_TOKEN`, `MATRIX_ROOM_ID` (sala de issues e PRs novos) e `MATRIX_RELEASE_ROOM_ID` (sala de releases).
 - Variável (não secret): `PLAY_RELEASE_STATUS`. Se não estiver definida, o status é `draft`.
 - Nunca leia, imprima, decodifique, copie ou peça valor de secret. Nem em log de debug, nem para "testar".
 - Não crie, troque ou apague secret ou variável. Se faltar ou expirar, diga qual nome e peça ao humano. Não adicione `echo`, `set -x` ou `cat` de arquivo de assinatura em workflow.
@@ -134,11 +136,12 @@ Estes arquivos existem, mas nenhum workflow chama. Não use para publicar, não 
 - `fastlane/metadata`, symlink para `android/fastlane/metadata`, usado pelo F-Droid do upstream. Se alguém rodar o `supply` do fastlane com esse metadata, ele sobrescreve a ficha da Play com textos e imagens antigos.
 - `scripts/release-ios-testflight.sh`, `scripts/build-ios.sh`, `scripts/build-macos.sh` (IDs `im.fluffychat`), `scripts/build-windows.ps1`, `scripts/prepare-android-release.sh`.
 - `snap/snapcraft.yaml`, ainda com a marca FluffyChat (só a linha `version:` é mantida pelo bump). O `Dockerfile` é do upstream e não é publicado.
-- `.github/workflows/main_deploy.yaml` e `.github/workflows/matrix_notify.yaml`: dependem de secrets (`PAGES_DEPLOY_TOKEN`, `MATRIX_*`) que não estão cadastrados no repo.
+- `.github/workflows/main_deploy.yaml`: depende do secret `PAGES_DEPLOY_TOKEN`, que não está cadastrado no repo.
 
 ## Armadilhas conhecidas
 
 - Até 25/11/2026 nenhum release rodou no repo oficial. No primeiro run, confira que o job `bump-version` conseguiu dar push na `main` e na tag (a org pode restringir a permissão de escrita do `GITHUB_TOKEN` ou proteger a `main`) e que os uploads usaram os secrets novos. Se falhar por permissão, avise o humano em vez de mexer no workflow.
+- Não use `pull_request_target` em workflow: o GitHub bloqueia esse evento por padrão em repo público, e o run termina em `startup_failure`, sem job nem log. A mensagem real só aparece na página do run.
 - Run verde não garante Play. Na v1.1.6 a Play respondeu "The app is suspended." e o upload falhou. Por causa do `continue-on-error`, o run ficou verde e só deixou um warning. Sempre leia os warnings do run.
 - O repo tem cerca de 200 tags herdadas do upstream (`v1.2x`, `v2.x`), e `git tag | tail` mostra versões que não são do IMFxTech. Use `gh release list -R neurama-organizacao/neurama-app` (as releases até a v1.1.6 estão em `marcelofmatos/imfxtech-chat`) ou `git tag -l 'v1.1.*'` (ajuste ao major/minor atual).
 - O `CHANGELOG.md` é do upstream (v2.9.x) e não tem entradas do IMFxTech. Não edite para release e não use como fonte. `README.md` e `CONTRIBUTING.md` são do upstream e não descrevem o release do IMFxTech.

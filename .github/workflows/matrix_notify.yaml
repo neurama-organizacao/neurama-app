@@ -3,17 +3,39 @@ name: Matrix Notification
 on:
   issues:
     types: [opened]
-  pull_request_target:
+  # Não usar pull_request_target: o GitHub bloqueia esse evento por padrão em
+  # repositório público (startup_failure). PR de fork não recebe os secrets e
+  # por isso não gera aviso.
+  pull_request:
     types: [opened]
   # Teste manual da configuração (Actions → Matrix Notification → Run workflow).
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag (vX.Y.Z) para avisar a sala de releases; vazio envia um teste para a sala de issues e PRs"
+        required: false
+        type: string
+  # Chamado pelo job notify-release do release-and-build.yml.
+  workflow_call:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+    secrets:
+      MATRIX_HOMESERVER:
+        required: false
+      MATRIX_ACCESS_TOKEN:
+        required: false
+      MATRIX_ROOM_ID:
+        required: false
+      MATRIX_RELEASE_ROOM_ID:
+        required: false
 
 jobs:
   notify:
-    # Avisa a sala Matrix da equipe (homeserver chat.adm.vps.imfxtech.com) quando
-    # abre issue ou PR. Ignora PRs do Dependabot para não poluir a sala.
-    # Não faz checkout: só lê dados do evento, por isso é seguro com
-    # pull_request_target.
+    # Avisa no Matrix (homeserver chat.adm.vps.imfxtech.com): issue e PR novos na
+    # sala MATRIX_ROOM_ID, release na sala MATRIX_RELEASE_ROOM_ID. Ignora PRs do
+    # Dependabot para não poluir a sala. Não faz checkout: só lê dados do evento.
     if: ${{ github.event_name == 'issues' || github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -22,7 +44,9 @@ jobs:
         env:
           HOMESERVER: ${{ secrets.MATRIX_HOMESERVER }}
           ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN }}
-          ROOM_ID: ${{ secrets.MATRIX_ROOM_ID }}
+          ISSUES_ROOM_ID: ${{ secrets.MATRIX_ROOM_ID }}
+          RELEASE_ROOM_ID: ${{ secrets.MATRIX_RELEASE_ROOM_ID }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
           EVENT_NAME: ${{ github.event_name }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
@@ -33,13 +57,29 @@ jobs:
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ', ') }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
+          if [ -n "${RELEASE_TAG}" ]; then
+            ROOM_ID="${RELEASE_ROOM_ID}"
+            ROOM_SECRET="MATRIX_RELEASE_ROOM_ID"
+          else
+            ROOM_ID="${ISSUES_ROOM_ID}"
+            ROOM_SECRET="MATRIX_ROOM_ID"
+          fi
           if [ -z "${HOMESERVER}" ] || [ -z "${ACCESS_TOKEN}" ] || [ -z "${ROOM_ID}" ]; then
-            echo "::warning title=Matrix Notification::Secrets MATRIX_HOMESERVER, MATRIX_ACCESS_TOKEN ou MATRIX_ROOM_ID não configurados; notificação pulada."
+            echo "::warning title=Matrix Notification::Secrets MATRIX_HOMESERVER, MATRIX_ACCESS_TOKEN ou ${ROOM_SECRET} não configurados; notificação pulada."
             exit 0
           fi
           HOMESERVER="${HOMESERVER%/}"
 
-          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+          # Release primeiro: quando o release-and-build.yml chama este workflow,
+          # EVENT_NAME também é workflow_dispatch.
+          if [ -n "${RELEASE_TAG}" ]; then
+            EMOJI="🚀"
+            PREFIX="Novo release"
+            TITLE="Neu App ${RELEASE_TAG#v}"
+            URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+            LABELS=""
+            AUTHOR="${GITHUB_ACTOR}"
+          elif [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             EMOJI="✅"
             PREFIX="Teste de notificação"
             TITLE="Configuração do Matrix Notification OK (disparado por ${GITHUB_ACTOR})"
