@@ -49,8 +49,7 @@ String? normalizeAllowedHomeserver(String? raw) {
     value = value.split('/').first;
   }
   if (!_validHostPattern.hasMatch(value)) return null;
-  if (!value.endsWith('.neuramatech.com') &&
-      !value.endsWith('.imfxtech.com')) {
+  if (!value.endsWith('.neuramatech.com') && !value.endsWith('.imfxtech.com')) {
     return null;
   }
   return value;
@@ -111,10 +110,7 @@ Future<String> resolveHubAppCode(
         .post(
           endpoint ?? defaultHubConnectEndpoint,
           headers: const {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'action': 'resolve_app_code',
-            'code': normalized,
-          }),
+          body: jsonEncode({'action': 'resolve_app_code', 'code': normalized}),
         )
         .timeout(const Duration(seconds: 12));
 
