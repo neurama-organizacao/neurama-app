@@ -34,11 +34,14 @@ on:
 jobs:
   notify:
     # Avisa no Matrix (homeserver chat.adm.vps.imfxtech.com): issue e PR novos na
-    # sala MATRIX_ROOM_ID, release na sala MATRIX_RELEASE_ROOM_ID. Ignora PRs do
-    # Dependabot para não poluir a sala. Não faz checkout: só lê dados do evento.
+    # sala MATRIX_ROOM_ID, release (com a lista de mudanças) na sala
+    # MATRIX_RELEASE_ROOM_ID. Ignora PRs do Dependabot para não poluir a sala.
+    # Não faz checkout: só lê dados do evento e as notas da release.
     if: ${{ github.event_name == 'issues' || github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read # ler as notas da release
     steps:
       - name: Send notification to Matrix room
         env:
@@ -47,6 +50,7 @@ jobs:
           ISSUES_ROOM_ID: ${{ secrets.MATRIX_ROOM_ID }}
           RELEASE_ROOM_ID: ${{ secrets.MATRIX_RELEASE_ROOM_ID }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
@@ -70,6 +74,9 @@ jobs:
           fi
           HOMESERVER="${HOMESERVER%/}"
 
+          CHANGES_PLAIN=""
+          CHANGES_HTML=""
+
           # Release primeiro: quando o release-and-build.yml chama este workflow,
           # EVENT_NAME também é workflow_dispatch.
           if [ -n "${RELEASE_TAG}" ]; then
@@ -79,6 +86,22 @@ jobs:
             URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
             LABELS=""
             AUTHOR="${GITHUB_ACTOR}"
+
+            # Lista de mudanças: só as linhas de PR das notas geradas pelo GitHub.
+            # Sem notas ou sem PR na release, o aviso sai só com o título e o link.
+            NOTES=$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body) || {
+              echo "::warning title=Matrix Notification::Não consegui ler as notas de ${RELEASE_TAG}; aviso sai sem a lista de mudanças."
+              NOTES=""
+            }
+            CHANGES=$(jq -Rn '[inputs | rtrimstr("\r")
+              | capture("^\\* (?<t>.+) by @\\S+ in (?<u>https://\\S+/pull/(?<n>[0-9]+))$")
+              | .t |= sub(" \\(#[0-9]+\\)$"; "")]' <<<"${NOTES}")
+            CHANGES_PLAIN=$(jq -r --argjson max 20 '(.[:$max][] | "- \(.t) (#\(.n))"),
+              (if length > $max then "- e mais \(length - $max)" else empty end)' <<<"${CHANGES}")
+            CHANGES_HTML=$(jq -r --argjson max 20 --arg url "${URL}" 'if length == 0 then "" else
+              "<ul>" + (.[:$max] | map(@html "<li>\(.t) (<a href=\u0027\(.u)\u0027>#\(.n)</a>)</li>") | add)
+              + (if length > $max then @html "<li><a href=\u0027\($url)\u0027>e mais \(length - $max)</a></li>" else "" end)
+              + "</ul>" end' <<<"${CHANGES}")
           elif [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             EMOJI="✅"
             PREFIX="Teste de notificação"
@@ -104,9 +127,9 @@ jobs:
 
           esc() { jq -rn --arg v "$1" '$v|@html'; }
           AUTHOR_URL="https://github.com/${AUTHOR}"
-          PLAIN="${EMOJI} ${PREFIX} de ${AUTHOR} em ${GITHUB_REPOSITORY}: ${TITLE} - ${URL}"
+          PLAIN="${EMOJI} ${PREFIX} de ${AUTHOR} em ${GITHUB_REPOSITORY}: ${TITLE} - ${URL}${CHANGES_PLAIN:+$'\n'${CHANGES_PLAIN}}"
           HTML="<h3>${EMOJI} ${PREFIX} em $(esc "${GITHUB_REPOSITORY}")</h3>"
-          HTML="${HTML}<b><a href='$(esc "${URL}")'>$(esc "${TITLE}")</a></b><br/>"
+          HTML="${HTML}<b><a href='$(esc "${URL}")'>$(esc "${TITLE}")</a></b>${CHANGES_HTML:-<br/>}"
           HTML="${HTML}👤 <a href='$(esc "${AUTHOR_URL}")'>$(esc "${AUTHOR}")</a>"
           if [ -n "${LABELS}" ]; then
             HTML="${HTML}<br/>🏷️ $(esc "${LABELS}")"
