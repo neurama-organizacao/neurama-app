@@ -84,11 +84,11 @@ gh workflow run release-and-build.yml -R neurama-organizacao/neurama-app --ref m
 | Job | Resultado | Destino |
 |---|---|---|
 | `bump-version` | commit `chore: bump version to X.Y.Z` e tag `vX.Y.Z` | `main` e tags do repo |
-| `build-android` | APK assinado (vai para a Release) e AAB (só artefato do run) | Google Play, faixa `internal`, status `vars.PLAY_RELEASE_STATUS` ou `draft` se a variável não existir. Só sobe se `PLAY_STORE_JSON_KEY` existir. O step tem `continue-on-error`: falha vira só aviso |
+| `build-android` | APK e AAB assinados (os dois vão para a Release) | Google Play, faixa `internal`, status `vars.PLAY_RELEASE_STATUS` ou `draft` se a variável não existir. Só sobe se `PLAY_STORE_JSON_KEY` existir. O step tem `continue-on-error`: falha vira só aviso |
 | `build-ios` | IPA assinado (runner `macos-26-intel`) | TestFlight via `xcrun altool --upload-app --type ios`. Sem os secrets de iOS, gera IPA `-unsigned` e não envia |
 | `build-macos` | DMG arm64 assinado com Developer ID e notarizado (`scripts/notarize-dmg.sh`). Sem os secrets de macOS, sai sem assinatura e com aviso | GitHub Release. Falha aqui não bloqueia a Release, ela sai sem o DMG |
 | `build-macos-store` | `.pkg` assinado | App Store Connect (Mac App Store) via `xcrun altool --upload-app --type macos`. Fica fora da Release e não bloqueia nada. Sem os secrets, pula os passos e deixa aviso |
-| `create-release` | `gh release create vX.Y.Z`, título "Neu App X.Y.Z", APK, IPA e DMG (se o macOS passou), notas automáticas | GitHub Releases de `neurama-organizacao/neurama-app`. Só roda se bump, Android e iOS passaram |
+| `create-release` | `gh release create vX.Y.Z`, título "Neu App X.Y.Z", APK, AAB, IPA e DMG (se o macOS passou), notas automáticas | GitHub Releases de `neurama-organizacao/neurama-app`. Só roda se bump, Android e iOS passaram |
 
 - Não publica Windows, Linux, Snap, Docker, Web nem F-Droid. Nada usa fastlane.
 - TestFlight e App Store Connect: o upload só entrega o build. Mandar para revisão da Apple e liberar para usuários é passo humano no App Store Connect.
@@ -109,7 +109,7 @@ A publicação está concluída quando:
 
 1. Todos os jobs ficaram verdes, ou o que falhou foi só macOS e isso foi reportado.
 2. A tag `vX.Y.Z` existe e a `main` tem o commit `chore: bump version to X.Y.Z`.
-3. A Release tem `neu-app-X.Y.Z.apk`, o `.ipa` (assinado, sem `-unsigned`) e, se o macOS passou, `neu-app-X.Y.Z-macos.dmg`.
+3. A Release tem `neu-app-X.Y.Z.apk`, `neu-app-X.Y.Z.aab`, o `.ipa` (assinado, sem `-unsigned`) e, se o macOS passou, `neu-app-X.Y.Z-macos.dmg`.
 4. O `gh run view` não mostra o aviso `Google Play` ("Upload to Google Play failed"). Se mostrar, a Play não recebeu a versão, mesmo com o run verde. Reporte.
 5. O job `build-macos-store` terminou com o step "Upload to App Store Connect" executado (não pulado).
 6. O humano recebeu o relato: versão, link do run, link da Release, o que foi para cada loja e o que ficou pendente (revisão Apple, Play).
