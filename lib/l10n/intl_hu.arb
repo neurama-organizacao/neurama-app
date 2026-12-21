@@ -2353,8 +2353,6 @@
     "pleaseFillOut": "Kérem töltse ki",
     "previous": "Előző",
     "optionalMessage": "(Választható) üzenet...",
-    "takeAPhoto": "Készítsen egy fotót",
-    "recordAVideo": "Vegyen fel egy videót",
     "notSupportedOnThisDevice": "Nem támogatott ezen az eszközön",
     "noticeChatBackupDeviceVerification": "Megjegyzés: Minden eszköze amit a csevegés mentéshez kapcsol, automatikusan hitelesítésre kerül.",
     "notificationRuleMaster": "Minden értesítés némítása",

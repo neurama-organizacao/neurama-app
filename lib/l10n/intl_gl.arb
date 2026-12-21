@@ -2340,8 +2340,6 @@
     },
     "optionalMessage": "(Optativo) mensaxe…",
     "notSupportedOnThisDevice": "Non compatible co dispositivo",
-    "takeAPhoto": "Facer foto",
-    "recordAVideo": "Gravar vídeo",
     "enterNewChat": "Entrar na nova conversa",
     "commandHint_roomupgrade": "Actualizar esta sala á versión de sala indicada",
     "approve": "Aprobar",

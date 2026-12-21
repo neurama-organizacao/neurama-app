@@ -2422,8 +2422,6 @@
     "crossVerifiedDevicesIfEnabled": "Cross verified devices if enabled",
     "crossVerifiedDevices": "Cross verified devices",
     "verifiedDevicesOnly": "Verified devices only",
-    "takeAPhoto": "Take a photo",
-    "recordAVideo": "Record a video",
     "optionalMessage": "(Optional) message...",
     "notSupportedOnThisDevice": "Not supported on this device",
     "enterNewChat": "Enter new chat",

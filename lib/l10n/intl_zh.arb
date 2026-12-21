@@ -2339,8 +2339,6 @@
     "crossVerifiedDevicesIfEnabled": "交叉验证设备（如启用）",
     "verifiedDevicesOnly": "仅已验证设备",
     "optionalMessage": "（可选）消息…",
-    "takeAPhoto": "拍照",
-    "recordAVideo": "录像",
     "notSupportedOnThisDevice": "此设备上不受支持",
     "enterNewChat": "进入新聊天",
     "commandHint_roomupgrade": "将此聊天室升级到给定的聊天室版本",

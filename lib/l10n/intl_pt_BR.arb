@@ -2264,7 +2264,6 @@
     }
   },
   "crossVerifiedDevices": "Dispositivos verificados por ambos",
-  "takeAPhoto": "Tirar uma foto",
   "youHaveKnocked": "Bateram na sua porta",
   "changeGeneralChatSettings": "Alterar configurações gerais de conversa",
   "inviteOtherUsers": "Convidar outros usuários para esta conversa",
@@ -2333,7 +2332,6 @@
   "swipeRightToLeftToReply": "Deslizar da direita pra esquerda para responder",
   "verifiedDevicesOnly": "Somente dispositivos verificados",
   "boldText": "Texto em negrito",
-  "recordAVideo": "Gravar um vídeo",
   "optionalMessage": "(Opcional) mensagem...",
   "notSupportedOnThisDevice": "Não há suporte neste dispositivo",
   "commandHint_roomupgrade": "Atualizar esta sala para a versão de sala especificada",

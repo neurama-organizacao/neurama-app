@@ -2288,8 +2288,6 @@
     "crossVerifiedDevicesIfEnabled": "Agar yoqilgan bo‘lsa, tasdiqlangan qurilmalarni kesib o‘tish",
     "crossVerifiedDevices": "O‘zaro tekshirilgan qurilmalar",
     "verifiedDevicesOnly": "Faqat tasdiqlangan qurilmalar",
-    "takeAPhoto": "Suratga olish",
-    "recordAVideo": "Video yozib olish",
     "optionalMessage": "(Ixtiyoriy) xabar...",
     "notSupportedOnThisDevice": "Bu qurilmada ishlamaydi",
     "approve": "Tasdiqlash",

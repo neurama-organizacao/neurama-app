@@ -2320,8 +2320,6 @@
     "notificationRuleServerAcl": "Приховує події сервера ACL",
     "notificationRuleServerAclDescription": "Приховує сповіщення про події Server ACL.",
     "more": "Більше",
-    "takeAPhoto": "Зробити фото",
-    "recordAVideo": "Записати відео",
     "optionalMessage": "(Необов'язково) повідомлення...",
     "enterNewChat": "Створити новий чат",
     "shareKeysWith": "Поділитися ключами з...",

@@ -2346,8 +2346,6 @@
     "open": "Abrir",
     "previous": "Anterior",
     "otherPartyNotLoggedIn": "La otra parte ahora mismo no está conectada y por tanto ¡no puede recibir mensajes!",
-    "takeAPhoto": "Tomar foto",
-    "recordAVideo": "Grabar video",
     "optionalMessage": "(Opcional) mensaje...",
     "notSupportedOnThisDevice": "No es compatible con este dispositivo",
     "enterNewChat": "Ingresar a nuevo chat",

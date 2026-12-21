@@ -2353,8 +2353,6 @@
     "crossVerifiedDevicesIfEnabled": "இயக்கப்பட்டால் சரிபார்க்கப்பட்ட சாதனங்களை குறுக்கு",
     "crossVerifiedDevices": "குறுக்கு சரிபார்க்கப்பட்ட சாதனங்கள்",
     "verifiedDevicesOnly": "சரிபார்க்கப்பட்ட சாதனங்கள் மட்டுமே",
-    "takeAPhoto": "புகைப்படம் எடுக்கவும்",
-    "recordAVideo": "வீடியோவைப் பதிவுசெய்க",
     "optionalMessage": "(விரும்பினால்) செய்தி ...",
     "notSupportedOnThisDevice": "இந்த சாதனத்தில் ஆதரிக்கப்படவில்லை",
     "enterNewChat": "புதிய அரட்டையை உள்ளிடவும்",

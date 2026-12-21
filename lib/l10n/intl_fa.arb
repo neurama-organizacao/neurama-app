@@ -2359,8 +2359,6 @@
     "crossVerifiedDevicesIfEnabled": "دستگاه‌های بازبینی‌شده متقابل اگر فعال باشد",
     "crossVerifiedDevices": "دستگاه‌های بازبینی‌شده متقابل",
     "verifiedDevicesOnly": "فقط دستگاه‌های بازبینی‌شده",
-    "takeAPhoto": "گرفتن عکس",
-    "recordAVideo": "ضبط ویدئو",
     "optionalMessage": "(اختیاری) پیام...",
     "notSupportedOnThisDevice": "در این دستگاه پشتیبانی نمیشود",
     "enterNewChat": "ورود به چت جدید",

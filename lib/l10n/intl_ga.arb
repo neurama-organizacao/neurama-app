@@ -2344,8 +2344,6 @@
     "notificationRuleServerAclDescription": "Sochtann fógraí le haghaidh imeachtaí Freastalaí ACL.",
     "shareKeysWithDescription": "Cad iad na gléasanna ar cheart muinín a chur iontu ionas gur féidir leo do chuid teachtaireachtaí a léamh i gcomhráite criptithe?",
     "verifiedDevicesOnly": "Gléasanna fíoraithe amháin",
-    "takeAPhoto": "Glac grianghraf",
-    "recordAVideo": "Taifead físeán",
     "notSupportedOnThisDevice": "Ní thacaítear leis ar an ngléas seo",
     "optionalMessage": "Teachtaireacht (Roghnach)…",
     "enterNewChat": "Cuir isteach comhrá nua",

@@ -2341,8 +2341,6 @@
     "crossVerifiedDevicesIfEnabled": "Risttunnustatud seadmeid, kui see võimalus on kasutusel",
     "crossVerifiedDevices": "Risttunnustatud seadmeid",
     "verifiedDevicesOnly": "Vaid verifitseeritud seadmeid",
-    "recordAVideo": "Salvesta video",
-    "takeAPhoto": "Pildista",
     "optionalMessage": "Sõnum (kui soovid lisada)...",
     "notSupportedOnThisDevice": "See pole antud seadmes toetatud",
     "enterNewChat": "Liitu uue vestlusega",

@@ -2304,7 +2304,6 @@
     "website": "Site web",
     "join": "Rejoindre",
     "shareKeysWith": "Partager les clés avec...",
-    "takeAPhoto": "Prendre une photo",
     "countChats": "{chats} discussions",
     "@countChats": {
         "type": "String",
@@ -2472,7 +2471,6 @@
             }
         }
     },
-    "recordAVideo": "Enregistrer une vidéo",
     "removeTag": "Retirer l'étiquette",
     "countVotes": "{count, plural, =1{Un vote} other{{count} votes}}",
     "@countVotes": {
