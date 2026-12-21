@@ -2335,8 +2335,6 @@
     "shareKeysWith": "Udostępnij klucze...",
     "crossVerifiedDevicesIfEnabled": "Urządzenia zweryfikowane krzyżowo, jeśli włączone",
     "crossVerifiedDevices": "Urządzenia zweryfikowane krzyżowo",
-    "takeAPhoto": "Zrób zdjęcie",
-    "recordAVideo": "Nagraj film",
     "optionalMessage": "(Opcjonalna) wiadomość...",
     "verifiedDevicesOnly": "Tylko zweryfikowane urządzenia",
     "shareKeysWithDescription": "Które urządzenia powinny być zaufane, aby mogły odczytywać Twoje wiadomości w zaszyfrowanych czatach?",

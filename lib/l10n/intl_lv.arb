@@ -2322,8 +2322,6 @@
     "crossVerifiedDevicesIfEnabled": "Savstarpēji apliecinātas ierīces, ja iespējots",
     "verifiedDevicesOnly": "Tikai apliecinātas ierīces",
     "optionalMessage": "(Pēc izvēles) Ziņojums...",
-    "takeAPhoto": "Uzņemt attēlu",
-    "recordAVideo": "Ierakstīt video",
     "notSupportedOnThisDevice": "Šajā ierīcē nav atbalstīts",
     "enterNewChat": "Ieiet jaunajā tērzēšanā",
     "commandHint_roomupgrade": "Uzlabot šo istabu uz norādīto istabas versiju",

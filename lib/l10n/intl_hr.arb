@@ -2363,8 +2363,6 @@
     "crossVerifiedDevicesIfEnabled": "Unakrsno potvrđeni uređaji, ako je uključeno",
     "crossVerifiedDevices": "Unakrsno potvrđeni uređaji",
     "verifiedDevicesOnly": "Samo potvrđeni uređaji",
-    "takeAPhoto": "Snimi sliku",
-    "recordAVideo": "Snimi video",
     "optionalMessage": "(Opcionalna) poruka …",
     "notSupportedOnThisDevice": "Nije podržano na ovom uređaju",
     "enterNewChat": "Upiši novi chat",

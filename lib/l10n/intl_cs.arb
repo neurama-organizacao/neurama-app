@@ -2236,7 +2236,6 @@
     "crossVerifiedDevicesIfEnabled": "Křížově ověřená zařízení, pokud je povoleno",
     "crossVerifiedDevices": "Křížově ověřená zařízení",
     "verifiedDevicesOnly": "Pouze ověřená zařízení",
-    "recordAVideo": "Nahrát video",
     "optionalMessage": "(Volitelné) zpráva...",
     "notSupportedOnThisDevice": "Není na tomto zařízení podporováno",
     "approve": "Schválit",

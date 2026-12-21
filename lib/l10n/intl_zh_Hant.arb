@@ -2329,8 +2329,6 @@
     "allDevices": "所有裝置",
     "crossVerifiedDevices": "經交叉驗證的裝置",
     "crossVerifiedDevicesIfEnabled": "交叉驗證裝置（如啟用）",
-    "recordAVideo": "錄製影像",
-    "takeAPhoto": "拍攝照片",
     "optionalMessage": "(可選）訊息...",
     "notSupportedOnThisDevice": "此裝置不受支援",
     "notificationRuleTombstoneDescription": "通知用户有關房間解散的訊息。",

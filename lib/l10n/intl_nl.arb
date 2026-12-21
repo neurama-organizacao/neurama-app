@@ -2338,8 +2338,6 @@
     "shareKeysWith": "Deel sleutels met...",
     "notificationRuleCallDescription": "Stuur een melding bij oproepen.",
     "deletePushRuleCanNotBeUndone": "Als je deze melding-instelling verwijderd, kan dit niet ongedaan gemaakt worden.",
-    "takeAPhoto": "Foto maken",
-    "recordAVideo": "Video opnemen",
     "optionalMessage": "(Optioneel) bericht...",
     "notSupportedOnThisDevice": "Niet ondersteund op dit apparaat",
     "commandHint_roomupgrade": "Upgradeer deze chat naar de aangegeven kamerversie",

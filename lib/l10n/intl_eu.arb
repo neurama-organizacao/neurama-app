@@ -2337,8 +2337,6 @@
     "crossVerifiedDevicesIfEnabled": "Egiaztapen gurutzatuko gailuekin, gaituta badaude",
     "verifiedDevicesOnly": "Egiaztatutako gailuekin soilik",
     "crossVerifiedDevices": "Egiaztapen gurutzatuko gailuekin",
-    "takeAPhoto": "Egin argazkia",
-    "recordAVideo": "Grabatu bideoa",
     "optionalMessage": "Mezua (aukerakoa)…",
     "notSupportedOnThisDevice": "Ez da gailu honekin bateragarria",
     "commandHint_roomupgrade": "Bertsio-berritu gela adierazitako gela-bertsiora",

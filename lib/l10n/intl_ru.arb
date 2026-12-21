@@ -2262,8 +2262,6 @@
     "notificationRuleIsUserMention": "Упоминание пользователя",
     "notificationRuleContainsDisplayName": "Содержит отображаемое имя",
     "notificationRuleReaction": "Реакция",
-    "takeAPhoto": "Снять фото",
-    "recordAVideo": "Записать видео",
     "enterNewChat": "Введите новый чат",
     "otherPartyNotLoggedIn": "Другая сторона в настоящее время не вошла в систему и поэтому не может получать сообщения!",
     "open": "Открыть",

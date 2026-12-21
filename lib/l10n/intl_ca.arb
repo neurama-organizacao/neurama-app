@@ -2338,8 +2338,6 @@
     "shareKeysWith": "Comparteix les claus amb...",
     "crossVerifiedDevicesIfEnabled": "Els dispositius verificats mútuament, si està activat",
     "commandHint_roomupgrade": "Actualitza aquesta sala a la versió indicada",
-    "takeAPhoto": "Fes una foto",
-    "recordAVideo": "Grava un vídeo",
     "optionalMessage": "(Opcional) missatge...",
     "enterNewChat": "Entra al nou xat",
     "notSupportedOnThisDevice": "No suportat en aquest dispositiu",

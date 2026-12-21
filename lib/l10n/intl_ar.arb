@@ -2357,8 +2357,6 @@
     "crossVerifiedDevicesIfEnabled": "الأجهزة التي تم التحقق منها بشكل متبادل (إذا تم تمكين ذلك)",
     "crossVerifiedDevices": "الأجهزة التي تم التحقق منها بشكل متبادل",
     "verifiedDevicesOnly": "الأجهزة المعتمدة فقط",
-    "takeAPhoto": "التقط صورة",
-    "recordAVideo": "سجل فيديو",
     "optionalMessage": "(اختياري) رسالة...",
     "notSupportedOnThisDevice": "غير مدعوم على هذا الجهاز",
     "enterNewChat": "ادخل إلى دردشة جديدة",

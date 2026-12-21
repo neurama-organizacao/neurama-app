@@ -2337,8 +2337,6 @@
     "notificationRuleEncryptedRoomOneToOneDescription": "Notifica all'utente i messaggi in stanze crittografate one-to-one.",
     "previous": "Precedente",
     "otherPartyNotLoggedIn": "L'altra parte non è attualmente connessa e quindi non può ricevere messaggi!",
-    "takeAPhoto": "Scatta una foto",
-    "recordAVideo": "Registra un video",
     "notSupportedOnThisDevice": "Non supportato su questo dispositivo",
     "enterNewChat": "Inizia nuova chat",
     "commandHint_roomupgrade": "Aggiorna questa stanza alla versione specificata",

@@ -2313,8 +2313,6 @@
     "shareKeysWith": "Schlüssel teilen mit...",
     "shareKeysWithDescription": "Welchen Geräten sollte vertraut werden, damit sie deine Nachrichten in verschlüsselten Chats mitlesen können?",
     "verifiedDevicesOnly": "Nur verifizierte Geräte",
-    "takeAPhoto": "Foto aufnehmen",
-    "recordAVideo": "Video aufnehmen",
     "optionalMessage": "(Optionale) Nachricht...",
     "notSupportedOnThisDevice": "Nicht unterstützt auf diesem Gerät",
     "notificationRuleEncryptedRoomOneToOneDescription": "Benachrichtigt den Benutzer über Nachrichten in verschlüsselten Eins-zu-Eins-Chats.",
