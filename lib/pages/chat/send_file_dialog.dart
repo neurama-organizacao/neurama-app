@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -23,6 +24,7 @@ import 'package:fluffychat/utils/size_string.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/dialog_text_field.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' hide Result;
 import 'package:mime/mime.dart';
@@ -91,16 +93,32 @@ class SendFileDialogState extends State<SendFileDialog> {
     // report failures after the dialog State has been disposed.
     final outerContext = widget.outerContext;
     final label = _labelTextController.text.trim();
+    var stage = 'verificação da sala';
+    String? fileInfo;
     try {
-      await _sendFiles(label);
+      await _sendFiles(
+        label,
+        onStage: (next) => stage = next,
+        onFileInfo: (next) => fileInfo = next,
+      );
     } catch (error, stackTrace) {
-      Logs().e('Attachment send failed', error, stackTrace);
+      Logs().e(
+        'Attachment send failed at $stage (${fileInfo ?? 'n/a'})',
+        error,
+        stackTrace,
+      );
       if (!outerContext.mounted) return;
+      final message = _formatAttachmentError(
+        outerContext,
+        error,
+        stage,
+        fileInfo,
+      );
       await showAdaptiveDialog<void>(
         context: outerContext,
         builder: (context) => AlertDialog.adaptive(
           title: Text(L10n.of(context).couldNotBeSent),
-          content: Text(error.toLocalizedString(context)),
+          content: Text(message),
           actions: [
             AdaptiveDialogAction(
               onPressed: () => Navigator.of(context).pop(),
@@ -114,13 +132,71 @@ class SendFileDialogState extends State<SendFileDialog> {
     }
   }
 
-  Future<void> _sendFiles(String label) async {
+  String _formatAttachmentError(
+    BuildContext context,
+    Object error,
+    String stage,
+    String? fileInfo,
+  ) {
+    final base = error.toLocalizedString(context);
+    final isMaskedConnectionError =
+        error is IOException ||
+        error is SocketException ||
+        error is SyncConnectionException ||
+        error is ClientException;
+    if (!isMaskedConnectionError) return base;
+
+    final detail = _sanitizeErrorDetail(error);
+    final lines = <String>[
+      base,
+      '',
+      'Etapa: $stage',
+      'Tipo: ${error.runtimeType}',
+      if (fileInfo != null) 'Arquivo: $fileInfo',
+      if (detail.isNotEmpty) 'Detalhe: $detail',
+    ];
+    return lines.join('\n');
+  }
+
+  String _sanitizeErrorDetail(Object error) {
+    String raw;
+    if (error is FileSystemException) {
+      final osError = error.osError;
+      raw = [
+        error.message,
+        if (osError != null) '${osError.message} (errno ${osError.errorCode})',
+      ].where((part) => part.isNotEmpty).join(' · ');
+    } else if (error is SocketException) {
+      final osError = error.osError;
+      raw = [
+        error.message,
+        if (osError != null) '${osError.message} (errno ${osError.errorCode})',
+      ].where((part) => part.isNotEmpty).join(' · ');
+    } else if (error is ClientException) {
+      raw = error.message;
+    } else {
+      raw = error.toString();
+    }
+    final cleaned = raw
+        .replaceAll(RegExp(r'https?://\S+'), '[url]')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (cleaned.length <= 160) return cleaned;
+    return '${cleaned.substring(0, 157)}...';
+  }
+
+  Future<void> _sendFiles(
+    String label, {
+    required ValueChanged<String> onStage,
+    required ValueChanged<String?> onFileInfo,
+  }) async {
     final l10n = L10n.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     final proceed = await showTrustUserInRoomDialog(context, widget.room);
     if (!context.mounted || !proceed) return;
 
+    onStage('início do envio');
     if (ForegroundServices.platformSupported) {
       await ForegroundServices.startService('send_files');
     } else {
@@ -134,6 +210,7 @@ class SendFileDialogState extends State<SendFileDialog> {
       }
       if (!mounted) return;
       Navigator.of(context, rootNavigator: false).pop();
+      onStage('configuração do servidor');
       final clientConfig = await Result.capture(widget.room.client.getConfig());
       final maxUploadSize =
           clientConfig.asValue?.value.mUploadSize ?? 100 * 1000 * 1000;
@@ -143,11 +220,13 @@ class SendFileDialogState extends State<SendFileDialog> {
         final MatrixFile file;
         MatrixImageFile? thumbnail;
         final mimeType = xfile.mimeType ?? lookupMimeType(xfile.path);
+        onFileInfo(mimeType ?? 'desconhecido');
 
         // Generate video thumbnail
         if (PlatformInfos.isMobile &&
             mimeType != null &&
             mimeType.startsWith('video')) {
+          onStage('preparação do vídeo');
           thumbnail = await xfile.getVideoThumbnail();
         }
 
@@ -155,6 +234,7 @@ class SendFileDialogState extends State<SendFileDialog> {
         if (PlatformInfos.isMobile &&
             mimeType != null &&
             mimeType.startsWith('video')) {
+          onStage('preparação do vídeo');
           final lengthResult = await Result.capture(xfile.length());
           final length = lengthResult.asValue?.value;
           scaffoldMessenger.clearSnackBars();
@@ -170,6 +250,7 @@ class SendFileDialogState extends State<SendFileDialog> {
           }
         } else {
           // Else we just create a MatrixFile
+          onStage('leitura do arquivo');
           file = MatrixFile(
             bytes: await _files[i].readAsBytes(),
             name: xfile.name,
@@ -177,11 +258,17 @@ class SendFileDialogState extends State<SendFileDialog> {
           ).detectFileType;
         }
 
+        final mode = compress ? 'comprimido' : 'original';
+        onFileInfo(
+          '${file.mimeType} · ${file.bytes.length.sizeString} · $mode',
+        );
+
         if (file.bytes.length > maxUploadSize) {
           throw FileTooBigMatrixException(file.bytes.length, maxUploadSize);
         }
 
         try {
+          onStage('envio do arquivo');
           final eventId = await widget.room.sendFileEvent(
             file,
             thumbnail: thumbnail,
@@ -202,6 +289,7 @@ class SendFileDialogState extends State<SendFileDialog> {
 
           await Future.delayed(retryAfterDuration);
 
+          onStage('reenvio do arquivo');
           final eventId = await widget.room.sendFileEvent(
             file,
             thumbnail: thumbnail,
