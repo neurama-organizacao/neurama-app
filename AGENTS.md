@@ -11,7 +11,7 @@ Instruções para agentes de código neste repositório. Foco em versão, releas
 ## O que é este repositório
 
 - App Flutter "IMFxTech Chat", fork do FluffyChat. O pacote Dart continua `name: fluffychat` no `pubspec.yaml`. Não renomeie.
-- IDs: Android `com.imfxtech.chat`; iOS `com.imfxtech.chat`, `com.imfxtech.chat.Share` e `com.imfxtech.chat.NotificationService`; macOS `com.imfxtech.chat`.
+- IDs: Android `com.neuramatech.chat` (desde 29/12/2026; a ficha antiga da Play, `com.imfxtech.chat`, foi abandonada); iOS `com.imfxtech.chat`, `com.imfxtech.chat.Share` e `com.imfxtech.chat.NotificationService`; macOS `com.imfxtech.chat`.
 - O `matrix-dart-sdk` vem de um fork (ver a dependência `matrix` no `pubspec.yaml`). A versão do Flutter fica em `.tool_versions.yaml`.
 - O repositório oficial é `neurama-organizacao/neurama-app` (desde 07/12/2026). PR, issue e release acontecem nele, e todo comando `gh` deste arquivo leva `-R neurama-organizacao/neurama-app`. Os secrets de publicação foram recriados nele com os mesmos nomes.
 - `marcelofmatos/imfxtech-chat` e `neurama-organizacao/imfxtech-chat` estão arquivados (só leitura). As GitHub Releases v1.1.2 a v1.1.6 ficaram em `marcelofmatos/imfxtech-chat`. Não use nenhum dos dois.

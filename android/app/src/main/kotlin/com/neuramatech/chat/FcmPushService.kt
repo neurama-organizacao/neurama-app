@@ -1,4 +1,4 @@
-package com.imfxtech.chat
+package com.neuramatech.chat
 
 import com.famedly.fcm_shared_isolate.FcmSharedIsolateService
 
