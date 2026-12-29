@@ -16,7 +16,7 @@ Roda em Android, iOS/iPadOS, macOS, Linux, Windows e Web. É publicado na **Goog
 |---|---|
 | Repositório oficial | `neurama-organizacao/neurama-app` (desde 07/12/2026) |
 | Nome exibido | Neu App |
-| Android | `com.imfxtech.chat` |
+| Android | `com.neuramatech.chat` |
 | iOS | `com.imfxtech.chat`, `com.imfxtech.chat.Share`, `com.imfxtech.chat.NotificationService` |
 | macOS | `com.imfxtech.chat` |
 | App Group | `group.com.imfxtech.chat` |
@@ -24,7 +24,7 @@ Roda em Android, iOS/iPadOS, macOS, Linux, Windows e Web. É publicado na **Goog
 | Versão | linha `version:` do `pubspec.yaml` (`X.Y.Z+build`) |
 | Flutter | `.tool_versions.yaml` |
 
-> Os IDs continuam `com.imfxtech.chat` de propósito. Assim as mesmas fichas das lojas recebem as atualizações e os certificados e profiles atuais continuam valendo. Não os troque.
+> O Android passou a ser `com.neuramatech.chat` em 29/12/2026: a ficha antiga da Play (`com.imfxtech.chat`) ficou presa a versões rejeitadas e o nome de pacote não pode ser reaproveitado. iOS e macOS continuam `com.imfxtech.chat` de propósito, para manter as fichas da Apple e os certificados e profiles atuais. Os esquemas de deep link e SSO (`com.imfxtech.chat://`, `com.imfxtech.chat.auth`) e as chaves internas do Matrix não mudam. Não troque esses IDs.
 >
 > Os repos `marcelofmatos/imfxtech-chat` e `neurama-organizacao/imfxtech-chat` estão arquivados. As GitHub Releases até a v1.1.6 ficaram em `marcelofmatos/imfxtech-chat`.
 

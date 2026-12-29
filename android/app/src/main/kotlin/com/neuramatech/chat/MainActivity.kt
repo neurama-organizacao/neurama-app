@@ -1,4 +1,4 @@
-package com.imfxtech.chat
+package com.neuramatech.chat
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine

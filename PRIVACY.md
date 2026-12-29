@@ -9,7 +9,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 Última atualização: 29 de outubro de 2026
 
-O IMFxTech Chat (pacote `com.imfxtech.chat`) é um cliente de mensagens para o
+O IMFxTech Chat (pacote `com.neuramatech.chat` no Android e `com.imfxtech.chat` no iOS e no macOS) é um cliente de mensagens para o
 protocolo aberto [Matrix](https://matrix.org), publicado pela IMFX TECH LTDA.
 Esta política explica quais dados o app trata e para quê.
 
