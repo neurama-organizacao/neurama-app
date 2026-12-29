@@ -5,11 +5,11 @@ SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# Política de Privacidade — IMFxTech Chat
+# Política de Privacidade — Neu App
 
-Última atualização: 29 de outubro de 2026
+Última atualização: 29 de dezembro de 2026
 
-O IMFxTech Chat (pacote `com.neuramatech.chat` no Android e `com.imfxtech.chat` no iOS e no macOS) é um cliente de mensagens para o
+O Neu App (antes chamado IMFxTech Chat; pacote `com.neuramatech.chat` no Android e `com.imfxtech.chat` no iOS e no macOS) é um cliente de mensagens para o
 protocolo aberto [Matrix](https://matrix.org), publicado pela IMFX TECH LTDA.
 Esta política explica quais dados o app trata e para quê.
 
@@ -59,5 +59,5 @@ IMFX TECH LTDA — imfxtechdev@gmail.com
 
 ---
 
-O IMFxTech Chat é baseado no FluffyChat, software livre licenciado sob a
+O Neu App é baseado no FluffyChat, software livre licenciado sob a
 AGPL-3.0.
