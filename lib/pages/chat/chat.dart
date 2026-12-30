@@ -19,6 +19,8 @@ import 'package:fluffychat/pages/chat/event_info_dialog.dart';
 import 'package:fluffychat/pages/chat/room_info_panel.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
+import 'package:fluffychat/pages/chat/typing_indicators.dart';
+import 'package:fluffychat/pages/chat/typing_spacer.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -288,10 +290,11 @@ class ChatController extends State<ChatPageWithRoom>
     if (!scrollController.hasClients) return;
     if (_isAutoScrolling) return;
     if (timeline?.allowNewEvent == false ||
-        scrollController.position.pixels > 24 && _scrolledUp == false) {
+        scrollController.position.pixels > chatEndThreshold &&
+            _scrolledUp == false) {
       _stickToBottom = false;
       setState(() => _scrolledUp = true);
-    } else if (scrollController.position.pixels <= 24) {
+    } else if (scrollController.position.pixels <= chatEndThreshold) {
       _stickToBottom = true;
       if (_scrolledUp) {
         setState(() => _scrolledUp = false);
@@ -300,6 +303,11 @@ class ChatController extends State<ChatPageWithRoom>
         setReadMarker();
       }
     }
+  }
+
+  /// A correção do espaçador muda o offset sem avisar os listeners.
+  void onTypingSpacerSettled() {
+    if (_scrolledUp) _updateScrollController();
   }
 
   void _loadDraft() {
@@ -619,7 +627,7 @@ class ChatController extends State<ChatPageWithRoom>
             _isAutoScrolling = false;
             if (mounted &&
                 scrollController.hasClients &&
-                scrollController.position.pixels <= 24 &&
+                scrollController.position.pixels <= chatEndThreshold &&
                 _scrolledUp) {
               setState(() => _scrolledUp = false);
             }
@@ -1822,7 +1830,13 @@ class ChatController extends State<ChatPageWithRoom>
             },
       child: Row(
         children: [
-          Expanded(child: ChatView(this)),
+          Expanded(
+            child: TypingScope(
+              room: room,
+              ownUserId: Matrix.of(context).client.userID,
+              child: ChatView(this),
+            ),
+          ),
           ValueListenableBuilder(
             valueListenable: _displayChatDetailsColumn,
             builder: (context, displayChatDetailsColumn, _) {
