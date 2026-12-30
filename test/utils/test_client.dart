@@ -13,11 +13,12 @@ Future<Client> prepareTestClient({
   bool loggedIn = false,
   Uri? homeserver,
   String id = 'FluffyChat Widget Test',
+  FakeMatrixApi? api,
 }) async {
   homeserver ??= Uri.parse('https://fakeserver.notexisting');
   final client = Client(
     'FluffyChat Widget Tests',
-    httpClient: FakeMatrixApi()
+    httpClient: (api ?? FakeMatrixApi())
       ..api['GET']!['/.well-known/matrix/client'] = (req) => {},
     verificationMethods: {
       KeyVerificationMethod.numbers,

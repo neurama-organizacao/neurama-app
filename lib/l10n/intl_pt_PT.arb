@@ -1992,6 +1992,7 @@
     },
     "sorryThatsNotPossible": "Desculpe... isso não é possível",
     "noMoreChatsFound": "Mais nenhum chat encontrado...",
+    "nothingFound": "Nada foi encontrado...",
     "commandHint_markasdm": "Marcar como sala de mensagem direta para o Matrix ID dado",
     "cuddleContent": "{senderName} fez-lhe carinho",
     "@cuddleContent": {
