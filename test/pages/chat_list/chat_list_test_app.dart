@@ -45,10 +45,10 @@ class _FakeMatrixState extends MatrixState {
   Map<String?, List<Client?>> get accountBundles => {};
 }
 
-Future<Client> prepareChatListClient() async {
+Future<Client> prepareChatListClient({FakeMatrixApi? api}) async {
   SharedPreferences.setMockInitialValues({});
   await AppSettings.init();
-  final client = await prepareTestClient(loggedIn: true);
+  final client = await prepareTestClient(loggedIn: true, api: api);
   if (client.prevBatch == null) await client.onSync.stream.first;
   client.backgroundSync = false;
   // Sem isto a tela agenda o aviso de aparelho não verificado.

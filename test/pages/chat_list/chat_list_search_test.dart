@@ -55,4 +55,27 @@ void main() {
       [unnamed],
     );
   });
+
+  test('estado da busca', () {
+    ChatSearchStatus status({
+      String query = 'ana',
+      bool results = false,
+      bool pending = false,
+      bool failed = false,
+    }) => chatSearchStatus(
+      query: query,
+      hasResults: results,
+      isPending: pending,
+      hasFailed: failed,
+    );
+
+    expect(status(), ChatSearchStatus.nothingFound);
+    expect(status(failed: true), ChatSearchStatus.failed);
+    expect(status(pending: true, failed: true), ChatSearchStatus.loading);
+    expect(
+      status(results: true, pending: true, failed: true),
+      ChatSearchStatus.none,
+    );
+    expect(status(query: '  ', pending: true), ChatSearchStatus.none);
+  });
 }

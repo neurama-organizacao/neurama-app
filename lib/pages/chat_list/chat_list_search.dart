@@ -18,3 +18,17 @@ List<Room> filterRoomsByName(
       )
       .toList();
 }
+
+enum ChatSearchStatus { none, loading, failed, nothingFound }
+
+ChatSearchStatus chatSearchStatus({
+  required String query,
+  required bool hasResults,
+  required bool isPending,
+  required bool hasFailed,
+}) {
+  if (query.trim().isEmpty || hasResults) return ChatSearchStatus.none;
+  if (isPending) return ChatSearchStatus.loading;
+  if (hasFailed) return ChatSearchStatus.failed;
+  return ChatSearchStatus.nothingFound;
+}

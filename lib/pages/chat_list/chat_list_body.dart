@@ -21,7 +21,6 @@ import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
-import '../../config/themes.dart';
 import '../../widgets/adaptive_dialogs/user_dialog.dart';
 import '../../widgets/matrix.dart';
 import 'chat_list_header.dart';
@@ -224,7 +223,6 @@ class _SearchResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = L10n.of(context);
     final isPt = Localizations.localeOf(context).languageCode == 'pt';
     final isFirstSync = Matrix.of(context).client.prevBatch == null;
@@ -233,7 +231,9 @@ class _SearchResults extends StatelessWidget {
     final chats = isFirstSync
         ? const <Room>[]
         : filterRoomsByName(rooms, query, MatrixLocals(l10n));
-    final messages = controller.messageSearchResults;
+    final messages = query.trim().length >= 2
+        ? controller.messageSearchResults
+        : const <SemanticSearchHit>[];
     final users = controller.userSearchResult?.results ?? const [];
     final publicChunk = controller.roomSearchResult?.chunk ?? const [];
     final publicRooms = publicChunk
@@ -242,6 +242,17 @@ class _SearchResults extends StatelessWidget {
     final publicSpaces = publicChunk
         .where((room) => room.roomType == 'm.space')
         .toList();
+    final status = chatSearchStatus(
+      query: query,
+      hasResults:
+          chats.isNotEmpty ||
+          messages.isNotEmpty ||
+          users.isNotEmpty ||
+          publicRooms.isNotEmpty ||
+          publicSpaces.isNotEmpty,
+      isPending: controller.isSearchPending || isFirstSync,
+      hasFailed: controller.searchFailed,
+    );
 
     return SliverSafeArea(
       top: false,
@@ -250,6 +261,11 @@ class _SearchResults extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (status != ChatSearchStatus.none)
+                _SearchStatusLine(
+                  key: const ValueKey('search_status'),
+                  status: status,
+                ),
               _SearchSection(
                 key: const ValueKey('search_chats'),
                 title: l10n.chats,
@@ -281,51 +297,23 @@ class _SearchResults extends StatelessWidget {
                     opacity: (_dummyChatCount - i) / _dummyChatCount,
                     animate: true,
                   ),
-              if (query.trim().length >= 2)
-                _SearchSection(
-                  key: const ValueKey('search_messages'),
-                  title: isPt ? 'Mensagens' : l10n.messages,
-                  icon: Icons.manage_search_rounded,
-                  count: messages.length,
-                  collapsed: controller.isSearchSectionCollapsed('messages'),
-                  onTap: () => controller.toggleSearchSection('messages'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (controller.isSearchingMessages && messages.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 14),
-                          child: Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator.adaptive(
-                                strokeWidth: 2,
-                              ),
-                            ),
-                          ),
-                        )
-                      else if (messages.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                          child: Text(
-                            isPt
-                                ? 'Nenhuma mensagem encontrada para "${query.trim()}"'
-                                : l10n.nothingFound,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        )
-                      else
-                        for (final hit in messages)
-                          _MessageSearchHitTile(
-                            hit: hit,
-                            onTap: () => controller.openMessageSearchHit(hit),
-                          ),
-                    ],
-                  ),
+              _SearchSection(
+                key: const ValueKey('search_messages'),
+                title: isPt ? 'Mensagens' : l10n.messages,
+                icon: Icons.manage_search_rounded,
+                count: messages.length,
+                collapsed: controller.isSearchSectionCollapsed('messages'),
+                onTap: () => controller.toggleSearchSection('messages'),
+                child: Column(
+                  children: [
+                    for (final hit in messages)
+                      _MessageSearchHitTile(
+                        hit: hit,
+                        onTap: () => controller.openMessageSearchHit(hit),
+                      ),
+                  ],
                 ),
+              ),
               _SearchSection(
                 key: const ValueKey('search_users'),
                 title: l10n.users,
@@ -333,12 +321,8 @@ class _SearchResults extends StatelessWidget {
                 count: users.length,
                 collapsed: controller.isSearchSectionCollapsed('users'),
                 onTap: () => controller.toggleSearchSection('users'),
-                child: AnimatedContainer(
-                  clipBehavior: Clip.hardEdge,
-                  decoration: const BoxDecoration(),
-                  height: users.isEmpty ? 0 : 106,
-                  duration: FluffyThemes.animationDuration,
-                  curve: FluffyThemes.animationCurve,
+                child: SizedBox(
+                  height: 106,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     itemCount: users.length,
@@ -399,18 +383,73 @@ class _SearchSection extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SearchTitle(
-        title: title,
-        icon: Icon(icon),
-        trailing: _SearchSectionTrailing(count: count, collapsed: collapsed),
-        onTap: onTap,
-      ),
-      _SmoothCollapsibleSection(collapsed: collapsed, child: child),
-    ],
+  Widget build(BuildContext context) => _SmoothCollapsibleSection(
+    collapsed: count == 0,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SearchTitle(
+          title: title,
+          icon: Icon(icon),
+          trailing: _SearchSectionTrailing(count: count, collapsed: collapsed),
+          onTap: onTap,
+        ),
+        _SmoothCollapsibleSection(collapsed: collapsed, child: child),
+      ],
+    ),
   );
+}
+
+class _SearchStatusLine extends StatelessWidget {
+  final ChatSearchStatus status;
+
+  const _SearchStatusLine({required this.status, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          spacing: 12,
+          children: [
+            ExcludeSemantics(
+              child: SizedBox.square(
+                dimension: 20,
+                child: status == ChatSearchStatus.loading
+                    ? const CircularProgressIndicator.adaptive(strokeWidth: 2)
+                    : Icon(
+                        status == ChatSearchStatus.failed
+                            ? Icons.error_outline
+                            : Icons.search_off_outlined,
+                        size: 20,
+                        color: color,
+                      ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                switch (status) {
+                  ChatSearchStatus.loading => l10n.loadingPleaseWait,
+                  ChatSearchStatus.failed => l10n.oopsSomethingWentWrong,
+                  _ => l10n.nothingFound,
+                },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _SearchSectionTrailing extends StatelessWidget {
@@ -619,41 +658,31 @@ class _MessageSearchHitTile extends StatelessWidget {
 class PublicRoomsHorizontalList extends StatelessWidget {
   const PublicRoomsHorizontalList({super.key, required this.publicRooms});
 
-  final List<PublishedRoomsChunk>? publicRooms;
+  final List<PublishedRoomsChunk> publicRooms;
 
   @override
-  Widget build(BuildContext context) {
-    final publicRooms = this.publicRooms;
-    return AnimatedContainer(
-      clipBehavior: Clip.hardEdge,
-      decoration: const BoxDecoration(),
-      height: publicRooms == null || publicRooms.isEmpty ? 0 : 106,
-      duration: FluffyThemes.animationDuration,
-      curve: FluffyThemes.animationCurve,
-      child: publicRooms == null
-          ? null
-          : ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: publicRooms.length,
-              itemBuilder: (context, i) => _SearchItem(
-                title:
-                    publicRooms[i].name ??
-                    publicRooms[i].canonicalAlias?.localpart ??
-                    L10n.of(context).group,
-                avatar: publicRooms[i].avatarUrl,
-                onPressed: () => showAdaptiveDialog(
-                  context: context,
-                  barrierDismissible: true,
-                  builder: (c) => PublicRoomDialog(
-                    roomAlias:
-                        publicRooms[i].canonicalAlias ?? publicRooms[i].roomId,
-                    chunk: publicRooms[i],
-                  ),
-                ),
-              ),
-            ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    height: 106,
+    child: ListView.builder(
+      scrollDirection: Axis.horizontal,
+      itemCount: publicRooms.length,
+      itemBuilder: (context, i) => _SearchItem(
+        title:
+            publicRooms[i].name ??
+            publicRooms[i].canonicalAlias?.localpart ??
+            L10n.of(context).group,
+        avatar: publicRooms[i].avatarUrl,
+        onPressed: () => showAdaptiveDialog(
+          context: context,
+          barrierDismissible: true,
+          builder: (c) => PublicRoomDialog(
+            roomAlias: publicRooms[i].canonicalAlias ?? publicRooms[i].roomId,
+            chunk: publicRooms[i],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _SearchItem extends StatelessWidget {

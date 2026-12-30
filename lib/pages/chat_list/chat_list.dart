@@ -190,6 +190,18 @@ class ChatListController extends State<ChatList>
   });
 
   bool isSearching = false;
+  int _searchVersion = 0;
+  bool _serverSearchFailed = false;
+  bool _messageSearchFailed = false;
+
+  bool get isSearchPending =>
+      isSearching ||
+      isSearchingMessages ||
+      (_coolDown?.isActive ?? false) ||
+      (_messageSearchTimer?.isActive ?? false);
+
+  bool get searchFailed => _serverSearchFailed || _messageSearchFailed;
+
   static const String _serverStoreNamespace = 'com.imfxtech.chat.search.server';
 
   Future<void> setServer() async {
@@ -224,6 +236,8 @@ class ChatListController extends State<ChatList>
 
   Future<void> _search() async {
     final client = Matrix.of(context).client;
+    final version = ++_searchVersion;
+    var failed = false;
     if (!isSearching) {
       setState(() {
         isSearching = true;
@@ -245,8 +259,12 @@ class ChatListController extends State<ChatList>
                 (room) => room.canonicalAlias == searchQuery,
               ) ==
               false) {
-        final response = await client.getRoomIdByAlias(searchQuery);
-        final roomId = response.roomId;
+        String? roomId;
+        try {
+          roomId = (await client.getRoomIdByAlias(searchQuery)).roomId;
+        } on MatrixException catch (e) {
+          if (e.error != MatrixError.M_NOT_FOUND) rethrow;
+        }
         if (roomId != null) {
           roomSearchResult.chunk.add(
             PublishedRoomsChunk(
@@ -266,7 +284,8 @@ class ChatListController extends State<ChatList>
       );
     } catch (e, s) {
       Logs().w('Searching has crashed', e, s);
-      if (!mounted) return;
+      if (!mounted || !isSearchMode || version != _searchVersion) return;
+      failed = true;
       showNeuDialogueToast(
         context: context,
         neuState: NeuBotState.erro,
@@ -274,9 +293,10 @@ class ChatListController extends State<ChatList>
         duration: const Duration(seconds: 6),
       );
     }
-    if (!isSearchMode) return;
+    if (!mounted || !isSearchMode || version != _searchVersion) return;
     setState(() {
       isSearching = false;
+      _serverSearchFailed = failed;
       this.roomSearchResult = roomSearchResult;
       this.userSearchResult = userSearchResult;
     });
@@ -289,6 +309,7 @@ class ChatListController extends State<ChatList>
       if (!mounted) return;
       setState(() {
         isSearchingMessages = false;
+        _messageSearchFailed = false;
         messageSearchResults = const [];
       });
       return;
@@ -301,16 +322,24 @@ class ChatListController extends State<ChatList>
     }
 
     final client = Matrix.of(context).client;
-    final hits = await SemanticMessageSearch.searchAcrossRooms(
-      client,
-      query,
-      isCancelled: () =>
-          !mounted || !isSearchMode || version != _messageSearchVersion,
-    );
+    var hits = const <SemanticSearchHit>[];
+    var failed = false;
+    try {
+      hits = await SemanticMessageSearch.searchAcrossRooms(
+        client,
+        query,
+        isCancelled: () =>
+            !mounted || !isSearchMode || version != _messageSearchVersion,
+      );
+    } catch (e, s) {
+      Logs().w('Searching messages has crashed', e, s);
+      failed = true;
+    }
 
     if (!mounted || !isSearchMode || version != _messageSearchVersion) return;
     setState(() {
       isSearchingMessages = false;
+      _messageSearchFailed = failed;
       messageSearchResults = hits;
     });
   }
@@ -360,6 +389,8 @@ class ChatListController extends State<ChatList>
   }
 
   void cancelSearch({bool unfocus = true}) {
+    _coolDown?.cancel();
+    _searchVersion++;
     _messageSearchTimer?.cancel();
     _messageSearchVersion++;
     setState(() {
@@ -370,6 +401,7 @@ class ChatListController extends State<ChatList>
       collapsedSearchSections.clear();
       isSearchingMessages = false;
       isSearching = false;
+      _serverSearchFailed = _messageSearchFailed = false;
     });
     if (unfocus) searchFocusNode.unfocus();
   }

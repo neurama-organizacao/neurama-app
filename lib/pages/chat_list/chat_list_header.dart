@@ -143,7 +143,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                           child: NeuBot(state: NeuBotState.pensando, size: 22),
                         ),
                   suffixIcon: controller.isSearchMode && globalSearch
-                      ? controller.isSearching
+                      ? controller.isSearchPending
                             ? const Padding(
                                 padding: EdgeInsets.symmetric(
                                   vertical: 10.0,
