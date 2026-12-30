@@ -397,7 +397,7 @@ class ChatView extends StatelessWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  TypingIndicators(controller),
+                                  const TypingIndicators(),
                                   SizeChangedLayoutNotifier(
                                     child: Container(
                                       key: controller.inputBarKey,

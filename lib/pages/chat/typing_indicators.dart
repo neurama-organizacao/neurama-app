@@ -8,65 +8,92 @@ import 'dart:math' show min;
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
-import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/widgets/avatar.dart';
-import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:fluffychat/widgets/typing_animation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
+const double typingIndicatorHeight = Avatar.defaultSize / 2 + 14;
+
+/// Leitura única de quem está digitando, para o balão e o espaçador da lista
+/// abrirem e fecharem sempre juntos.
+class TypingScope extends StatelessWidget {
+  final Room room;
+  final String? ownUserId;
+  final Widget child;
+
+  const TypingScope({
+    required this.room,
+    required this.ownUserId,
+    required this.child,
+    super.key,
+  });
+
+  static List<User> usersOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_TypingUsers>()!.users;
+
+  static double heightOf(BuildContext context) =>
+      usersOf(context).isEmpty ? 0 : typingIndicatorHeight;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Object>(
+    stream: room.client.onSync.stream.where(
+      (syncUpdate) =>
+          syncUpdate.rooms?.join?[room.id]?.ephemeral?.any(
+            (ephemeral) => ephemeral.type == 'm.typing',
+          ) ??
+          false,
+    ),
+    builder: (context, _) => _TypingUsers(
+      users: room.typingUsers..removeWhere((u) => u.stateKey == ownUserId),
+      child: child,
+    ),
+  );
+}
+
+class _TypingUsers extends InheritedWidget {
+  final List<User> users;
+
+  const _TypingUsers({required this.users, required super.child});
+
+  @override
+  bool updateShouldNotify(_TypingUsers oldWidget) => true;
+}
+
 class TypingIndicators extends StatelessWidget {
-  final ChatController controller;
-  const TypingIndicators(this.controller, {super.key});
+  const TypingIndicators({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const avatarSize = Avatar.defaultSize / 2;
+    final typingUsers = TypingScope.usersOf(context);
 
-    return StreamBuilder<Object>(
-      stream: controller.room.client.onSync.stream.where(
-        (syncUpdate) =>
-            syncUpdate.rooms?.join?[controller.room.id]?.ephemeral?.any(
-              (ephemeral) => ephemeral.type == 'm.typing',
-            ) ??
-            false,
-      ),
-      builder: (context, _) {
-        final typingUsers = controller.room.typingUsers
-          ..removeWhere((u) => u.stateKey == Matrix.of(context).client.userID);
-
-        return Container(
-          width: double.infinity,
-          alignment: Alignment.center,
-          child: AnimatedContainer(
-            constraints: const BoxConstraints(
-              maxWidth: FluffyThemes.maxTimelineWidth,
-            ),
-            height: typingUsers.isEmpty ? 0 : avatarSize + 14,
-            duration: FluffyThemes.animationDuration,
-            curve: FluffyThemes.animationCurve,
-            alignment: Alignment.topLeft,
-            clipBehavior: Clip.hardEdge,
-            decoration: const BoxDecoration(),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14.0,
-              vertical: 4.0,
-            ),
-            child: typingUsers.isEmpty
-                ? const SizedBox.shrink()
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TypingBubble(
-                        users: typingUsers,
-                        client: controller.room.client,
-                      ),
-                    ],
+    return Container(
+      width: double.infinity,
+      alignment: Alignment.center,
+      child: AnimatedContainer(
+        constraints: const BoxConstraints(
+          maxWidth: FluffyThemes.maxTimelineWidth,
+        ),
+        height: TypingScope.heightOf(context),
+        duration: FluffyThemes.animationDuration,
+        curve: FluffyThemes.animationCurve,
+        alignment: Alignment.topLeft,
+        clipBehavior: Clip.hardEdge,
+        decoration: const BoxDecoration(),
+        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 4.0),
+        child: typingUsers.isEmpty
+            ? const SizedBox.shrink()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TypingBubble(
+                    users: typingUsers,
+                    client: typingUsers.first.room.client,
                   ),
-          ),
-        );
-      },
+                ],
+              ),
+      ),
     );
   }
 }

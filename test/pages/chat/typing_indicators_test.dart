@@ -3,14 +3,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/pages/chat/typing_indicators.dart';
+import 'package:fluffychat/pages/chat/typing_spacer.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/neu_bot.dart';
 import 'package:fluffychat/widgets/typing_animation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 import '../../utils/test_client.dart';
+import '../../utils/typing.dart';
 
 void main() {
   late Client client;
@@ -120,5 +123,106 @@ void main() {
       expect(tester.getSize(avatars.at(i)), const Size(22, 22));
     }
     expect(tester.getSize(find.byType(TypingBubble)).height, 30);
+  });
+
+  group('balão e espaçador da lista', () {
+    late StateSetter rebuildScope;
+
+    Future<void> pumpScope(WidgetTester tester, List<String> typing) async {
+      setTyping(room, typing);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (_, setState) {
+              rebuildScope = setState;
+              return TypingScope(
+                room: room,
+                ownUserId: '@eu:example.org',
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Builder(
+                        builder: (context) => Padding(
+                          padding: MediaQuery.viewInsetsOf(context),
+                          child: CustomScrollView(
+                            reverse: true,
+                            slivers: [TypingSpacer(onSettled: () {})],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const TypingIndicators(),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+
+    // Altura do balão, depois de conferir que o espaçador tem a mesma.
+    double height(WidgetTester tester) {
+      final bubble = tester.getSize(find.byType(TypingIndicators)).height;
+      final spacer = tester.renderObject<RenderSliver>(
+        find.byType(TypingSpacer, skipOffstage: false),
+      );
+      expect(spacer.geometry!.scrollExtent, closeTo(bubble, 1e-6));
+      return bubble;
+    }
+
+    Future<void> pumpFrames(WidgetTester tester, int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        height(tester);
+      }
+    }
+
+    testWidgets('mesma altura em todos os quadros, mesmo reabrindo no meio', (
+      tester,
+    ) async {
+      await pumpScope(tester, []);
+      expect(height(tester), 0);
+
+      setTyping(room, ['@a:example.org']);
+      await pumpFrames(tester, 20);
+      expect(height(tester), typingIndicatorHeight);
+
+      setTyping(room);
+      await pumpFrames(tester, 8);
+      expect(height(tester), inExclusiveRange(0, typingIndicatorHeight));
+
+      setTyping(room, ['@a:example.org', '@b:example.org']);
+      await pumpFrames(tester, 20);
+      expect(height(tester), typingIndicatorHeight);
+
+      setTyping(room);
+      await pumpFrames(tester, 20);
+      expect(height(tester), 0);
+    });
+
+    testWidgets('só o próprio usuário digitando: fechados', (tester) async {
+      await pumpScope(tester, []);
+      setTyping(room, ['@eu:example.org']);
+      await pumpFrames(tester, 20);
+      expect(height(tester), 0);
+    });
+
+    testWidgets('m.typing expirado sem evento: os dois mudam juntos', (
+      tester,
+    ) async {
+      await pumpScope(tester, ['@a:example.org']);
+      expect(height(tester), typingIndicatorHeight);
+
+      room.ephemerals.remove('m.typing');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await pumpFrames(tester, 20);
+      expect(height(tester), typingIndicatorHeight);
+
+      rebuildScope(() {});
+      await pumpFrames(tester, 20);
+      expect(height(tester), 0);
+    });
   });
 }
