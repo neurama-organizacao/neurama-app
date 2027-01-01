@@ -84,7 +84,7 @@ gh workflow run release-and-build.yml -R neurama-organizacao/neurama-app --ref m
 | Job | Resultado | Destino |
 |---|---|---|
 | `bump-version` | commit `chore: bump version to X.Y.Z` e tag `vX.Y.Z` | `main` e tags do repo |
-| `build-android` | APK e AAB assinados (os dois vão para a Release) | Google Play, faixa `internal`, status `vars.PLAY_RELEASE_STATUS` ou `draft` se a variável não existir. Só sobe se `PLAY_STORE_JSON_KEY` existir. O step tem `continue-on-error`: falha vira só aviso |
+| `build-android` | APK e AAB assinados (os dois vão para a Release), com o `google-services.json` do secret `GOOGLE_SERVICES_JSON_BASE64` (sem ele, sai sem push via Firebase e com aviso `Firebase`) | Google Play, faixa `internal`, status `vars.PLAY_RELEASE_STATUS` ou `draft` se a variável não existir. Só sobe se `PLAY_STORE_JSON_KEY` existir. O step tem `continue-on-error`: falha vira só aviso |
 | `build-ios` | IPA assinado (runner `macos-26-intel`) | TestFlight via `xcrun altool --upload-app --type ios`. Sem os secrets de iOS, gera IPA `-unsigned` e não envia |
 | `build-macos` | DMG arm64 assinado com Developer ID e notarizado (`scripts/notarize-dmg.sh`). Sem os secrets de macOS, sai sem assinatura e com aviso | GitHub Release. Falha aqui não bloqueia a Release, ela sai sem o DMG |
 | `build-macos-store` | `.pkg` assinado | App Store Connect (Mac App Store) via `xcrun altool --upload-app --type macos`. Fica fora da Release e não bloqueia nada. Sem os secrets, pula os passos e deixa aviso |
@@ -111,14 +111,14 @@ A publicação está concluída quando:
 1. Todos os jobs ficaram verdes, ou o que falhou foi só macOS e isso foi reportado.
 2. A tag `vX.Y.Z` existe e a `main` tem o commit `chore: bump version to X.Y.Z`.
 3. A Release tem `neu-app-X.Y.Z.apk`, `neu-app-X.Y.Z.aab`, o `.ipa` (assinado, sem `-unsigned`) e, se o macOS passou, `neu-app-X.Y.Z-macos.dmg`.
-4. O `gh run view` não mostra o aviso `Google Play` ("Upload to Google Play failed"). Se mostrar, a Play não recebeu a versão, mesmo com o run verde. Reporte.
+4. O `gh run view` não mostra o aviso `Google Play` ("Upload to Google Play failed"). Se mostrar, a Play não recebeu a versão, mesmo com o run verde. Reporte. O mesmo vale para o aviso `Firebase`: o Android saiu sem push.
 5. O job `build-macos-store` terminou com o step "Upload to App Store Connect" executado (não pulado).
 6. O humano recebeu o relato: versão, link do run, link da Release, o que foi para cada loja e o que ficou pendente (revisão Apple, Play).
 
 ## Secrets e variáveis
 
 - Ficam em Settings → Secrets and variables → Actions de `neurama-organizacao/neurama-app`. Os repos antigos, arquivados, também têm uma cópia, que não deve ser usada.
-- Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `PLAY_STORE_JSON_KEY`.
+- Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `PLAY_STORE_JSON_KEY`, `GOOGLE_SERVICES_JSON_BASE64` (`google-services.json` do projeto Firebase `imfxtech-chat`, com o app Android `com.neuramatech.chat`).
 - Apple (API do App Store Connect, usada por iOS e macOS): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`.
 - iOS: `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_APP_BASE64`, `IOS_PROVISIONING_PROFILE_SHARE_BASE64`, `IOS_PROVISIONING_PROFILE_NOTIFICATION_BASE64`, `IOS_TEAM_ID`.
 - macOS DMG: `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD`. Mac App Store: `MACOS_APPSTORE_CERTIFICATE_P12_BASE64`, `MACOS_APPSTORE_CERTIFICATE_PASSWORD`, `MACOS_INSTALLER_CERTIFICATE_P12_BASE64`, `MACOS_INSTALLER_CERTIFICATE_PASSWORD`, `MACOS_PROVISIONING_PROFILE_STORE_BASE64`.
@@ -126,7 +126,7 @@ A publicação está concluída quando:
 - Variável (não secret): `PLAY_RELEASE_STATUS`. Se não estiver definida, o status é `draft`.
 - Nunca leia, imprima, decodifique, copie ou peça valor de secret. Nem em log de debug, nem para "testar".
 - Não crie, troque ou apague secret ou variável. Se faltar ou expirar, diga qual nome e peça ao humano. Não adicione `echo`, `set -x` ou `cat` de arquivo de assinatura em workflow.
-- Arquivos gerados no CI (`android/key.properties`, `android/app/imfxtech-chat-release.keystore`, `ios/ExportOptions.plist`, `.p12`, `.mobileprovision`, `.p8`) nunca vão para commit.
+- Arquivos gerados no CI (`android/key.properties`, `android/app/imfxtech-chat-release.keystore`, `android/app/google-services.json`, `ios/ExportOptions.plist`, `.p12`, `.mobileprovision`, `.p8`) nunca vão para commit.
 
 ## Não use (órfãos do upstream)
 
