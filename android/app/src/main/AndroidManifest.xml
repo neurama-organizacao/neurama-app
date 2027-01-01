@@ -143,5 +143,10 @@
         <meta-data android:name="android.content.APP_RESTRICTIONS"
             android:resource="@xml/app_restrictions" />
 
+        <!-- Icon of the foreground service notification (flutter_foreground_task) -->
+        <meta-data
+            android:name="com.neuramatech.chat.notification_icon"
+            android:resource="@drawable/notifications_icon" />
+
     </application>
 </manifest>
