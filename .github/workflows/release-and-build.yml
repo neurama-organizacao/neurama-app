@@ -115,6 +115,19 @@ jobs:
           keyAlias=$ANDROID_KEY_ALIAS
           storeFile=imfxtech-chat-release.keystore
           PROPS
+      # Sem o google-services.json o Gradle não aplica o plugin do Firebase e
+      # o app sai sem push via FCM (aviso "Não foi possível registrar o
+      # dispositivo para notificações Firebase"). O arquivo precisa ter um
+      # client com package_name igual ao applicationId (com.neuramatech.chat).
+      - name: Configure Firebase
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::warning title=Firebase::GOOGLE_SERVICES_JSON_BASE64 não está configurado: o APK/AAB sai sem push via Firebase."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
       - name: Build release APK
         run: flutter build apk --release
       - name: Rename APK
