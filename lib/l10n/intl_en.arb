@@ -2816,5 +2816,27 @@
     "attachmentFile": "File",
     "attachmentVideo": "Video",
     "attachmentLocation": "Location",
-    "attachmentPoll": "Poll"
+    "attachmentPoll": "Poll",
+    "encryptionHelp": "When encryption is on, only the people in the chat can read new messages. Once you turn it on, you can't turn it off.\n\nKeep your recovery key. Without it, you may lose your old messages when you switch devices. To create the key, open \"{settings}\" and turn on \"{chatBackup}\". Keep it in a safe place and don't send it to anyone.\n\nConfirm your other devices. Open \"{settings} > {devices}\", tap the device and then \"{verifyStart}\".\n\nConfirm who you are talking to. In an encrypted chat between the two of you, close this help and tap \"{verifyStart}\". Compare the emojis in person or on a video call.",
+    "@encryptionHelp": {
+        "placeholders": {
+            "settings": {"type": "String"},
+            "chatBackup": {"type": "String"},
+            "devices": {"type": "String"},
+            "verifyStart": {"type": "String"}
+        }
+    },
+    "stickersHelp": "To create your own stickers, open \"{settings} > {chat} > {customEmojisAndStickers}\".\n\nTap \"{createSticker}\", choose the images and tap \"{saveChanges}\". You can then use your stickers in any chat.\n\nSome groups have their own stickers. To use them in other chats, open the group menu, tap \"{chatDetails} > {stickers}\" and turn on \"{enableEmotesGlobally}\".",
+    "@stickersHelp": {
+        "placeholders": {
+            "settings": {"type": "String"},
+            "chat": {"type": "String"},
+            "customEmojisAndStickers": {"type": "String"},
+            "createSticker": {"type": "String"},
+            "saveChanges": {"type": "String"},
+            "chatDetails": {"type": "String"},
+            "stickers": {"type": "String"},
+            "enableEmotesGlobally": {"type": "String"}
+        }
+    }
 }

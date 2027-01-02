@@ -5,7 +5,8 @@
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/utils/url_launcher.dart';
+import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/widgets/help_sheet.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -81,10 +82,24 @@ class StickerPickerDialogState extends State<StickerPickerDialog> {
                       Text(L10n.of(context).noEmotesFound),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
-                        onPressed: () => UrlLauncher(
-                          context,
-                          AppConfig.howDoIGetStickersTutorial,
-                        ).launchUrl(),
+                        onPressed: () => showAdaptiveBottomSheet(
+                          context: context,
+                          builder: (context) {
+                            final l10n = L10n.of(context);
+                            return HelpSheet(
+                              l10n.stickersHelp(
+                                l10n.settings,
+                                l10n.chat,
+                                l10n.customEmojisAndStickers,
+                                l10n.createSticker,
+                                l10n.saveChanges,
+                                l10n.chatDetails,
+                                l10n.stickers,
+                                l10n.enableEmotesGlobally,
+                              ),
+                            );
+                          },
+                        ),
                         icon: const Icon(Icons.explore_outlined),
                         label: Text(L10n.of(context).discover),
                       ),
