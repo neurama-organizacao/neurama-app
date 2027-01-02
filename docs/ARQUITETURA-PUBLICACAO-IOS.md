@@ -18,7 +18,7 @@ flowchart LR
     subgraph gha["GitHub Actions"]
         bump["bump-version<br/>ubuntu-latest"]
         android["build-android<br/>ubuntu-latest"]
-        ios["build-ios<br/>macos-latest"]
+        ios["build-ios<br/>xcode-27"]
         rel["create-release<br/>ubuntu-latest"]
         bump --> android
         bump --> ios
