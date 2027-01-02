@@ -192,10 +192,10 @@ jobs:
 
   build-ios:
     needs: bump-version
-    # Intel: a fila de macOS arm64 cancelou o job 4x seguidas por falta de capacidade.
-    # macOS 26 (Xcode 26 padrão): a App Store exige o SDK do iOS 26 e o Xcode 16 do
-    # macos-15-intel quebrou ao resolver os pacotes Swift.
-    runs-on: macos-26-intel
+    # A App Store exige o SDK do iOS 27 (Xcode 27+) a partir de abril de 2027
+    # (ITMS-90725). O Xcode 27 só existe para Apple Silicon (arm64) e não está
+    # disponível em macos-26-intel, que vai só até o Xcode 26.x.
+    runs-on: xcode-27
     outputs:
       signed: ${{ steps.signing.outputs.enabled }}
     steps:
@@ -323,9 +323,10 @@ jobs:
 
   build-macos:
     needs: bump-version
-    # Mesmo runner do build-ios (ver comentário lá, capacidade do runner arm64
-    # é instável). Build é só arm64 (ver EXCLUDED_ARCHS em Release.xcconfig: o
-    # webcrypto trava no x86_64, bug do BoringSSL vendorizado) -- o runner
+    # Intel: evita a fila mais disputada de runners macOS arm64 (que já cancelou
+    # jobs por falta de capacidade) e o requisito ITMS-90725 do Xcode 27 é só
+    # para iOS/iPadOS. Build é só arm64 (ver EXCLUDED_ARCHS em Release.xcconfig:
+    # o webcrypto trava no x86_64, bug do BoringSSL vendorizado) -- o runner
     # Intel só compila cruzado para arm64, não roda o binário final.
     runs-on: macos-26-intel
     outputs:
@@ -435,8 +436,8 @@ jobs:
 
   build-macos-store:
     needs: bump-version
-    # Mesmo runner dos outros jobs macOS (ver comentário no build-ios). Também
-    # só arm64, como o build-macos (EXCLUDED_ARCHS em Release.xcconfig).
+    # Mesmo runner do build-macos (ver comentário lá). Também só arm64, como o
+    # build-macos (EXCLUDED_ARCHS em Release.xcconfig).
     runs-on: macos-26-intel
     env:
       # Mesmo motivo do build-macos: o build sai com assinatura ad-hoc e o .app

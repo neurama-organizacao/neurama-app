@@ -85,7 +85,7 @@ gh workflow run release-and-build.yml -R neurama-organizacao/neurama-app --ref m
 |---|---|---|
 | `bump-version` | commit `chore: bump version to X.Y.Z` e tag `vX.Y.Z` | `main` e tags do repo |
 | `build-android` | APK e AAB assinados (os dois vão para a Release), com o `google-services.json` do secret `GOOGLE_SERVICES_JSON_BASE64` (sem ele, sai sem push via Firebase e com aviso `Firebase`) | Google Play, faixa `internal`, status `vars.PLAY_RELEASE_STATUS` ou `draft` se a variável não existir. Só sobe se `PLAY_STORE_JSON_KEY` existir. O step tem `continue-on-error`: falha vira só aviso |
-| `build-ios` | IPA assinado (runner `macos-26-intel`) | TestFlight via `xcrun altool --upload-app --type ios`. Sem os secrets de iOS, gera IPA `-unsigned` e não envia |
+| `build-ios` | IPA assinado (runner `xcode-27`) | TestFlight via `xcrun altool --upload-app --type ios`. Sem os secrets de iOS, gera IPA `-unsigned` e não envia |
 | `build-macos` | DMG arm64 assinado com Developer ID e notarizado (`scripts/notarize-dmg.sh`). Sem os secrets de macOS, sai sem assinatura e com aviso | GitHub Release. Falha aqui não bloqueia a Release, ela sai sem o DMG |
 | `build-macos-store` | `.pkg` assinado | App Store Connect (Mac App Store) via `xcrun altool --upload-app --type macos`. Fica fora da Release e não bloqueia nada. Sem os secrets, pula os passos e deixa aviso |
 | `create-release` | `gh release create vX.Y.Z`, título "Neu App X.Y.Z", APK, AAB, IPA e DMG (se o macOS passou), notas automáticas | GitHub Releases de `neurama-organizacao/neurama-app`. Só roda se bump, Android e iOS passaram |
@@ -147,7 +147,7 @@ Estes arquivos existem, mas nenhum workflow chama. Não use para publicar, não 
 - O `CHANGELOG.md` é do upstream (v2.9.x) e não tem entradas do IMFxTech. Não edite para release e não use como fonte. `README.md` e `CONTRIBUTING.md` são do upstream e não descrevem o release do IMFxTech.
 - O cabeçalho do `release-and-build.yml` cita `docs/GOOGLE_PLAY_PUBLISHING.md`, que não existe.
 - Depois do bump, a tag e o commit já estão na `main`. Se um build falhar depois disso, não dispare um novo run para "consertar" sem falar com o humano: um novo run gera outra versão. Reexecutar só os jobs falhos (`gh run rerun <run-id> --failed`) reaproveita a mesma tag, mas pode reenviar um build number que a loja já recebeu. Decisão humana.
-- O build da Apple precisa do SDK do iOS 26, por isso o runner `macos-26-intel`. Não troque o runner sem motivo.
+- O build do iOS precisa do SDK do iOS 27 (Xcode 27+, exigido pela App Store a partir de abril de 2027 — `ITMS-90725`), disponível apenas em Apple Silicon (`xcode-27`). Os builds de macOS seguem em `macos-26-intel`. Não troque os runners sem motivo.
 - A primeira notarização de um Developer ID novo pode levar horas. O script espera até 90 min; depois disso, o ID da submission sai no log.
 
 ## Quando falhar
