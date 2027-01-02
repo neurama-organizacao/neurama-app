@@ -16,6 +16,17 @@ import 'package:matrix/matrix.dart';
 
 import 'bootstrap_state.dart';
 
+/// Sem `:` na hora, porque o Windows não aceita esse caractere.
+String recoveryKeyFileName(DateTime date) {
+  final timestamp = date
+      .toIso8601String()
+      .split('.')
+      .first
+      .replaceFirst('T', '_')
+      .replaceAll(':', '-');
+  return 'Neurama-Recovery-Key-$timestamp.txt';
+}
+
 class BootstrapViewModel extends ValueNotifier<BootstrapViewModelState> {
   final Client client;
   final bool reset;
@@ -278,8 +289,7 @@ class BootstrapViewModel extends ValueNotifier<BootstrapViewModelState> {
     BuildContext context,
   ) async {
     final path = await FilePicker.saveFile(
-      fileName:
-          'FluffyChat-Recovery-Key-${DateTime.now().toIso8601String()}.txt',
+      fileName: recoveryKeyFileName(DateTime.now()),
       bytes: Uint8List.fromList(value.recoveryKey!.codeUnits),
     );
     if (path == null) return;

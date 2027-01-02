@@ -1999,5 +1999,7 @@
     "attachmentFile": "Arquivo",
     "attachmentVideo": "Vídeo",
     "attachmentLocation": "Localização",
-    "attachmentPoll": "Enquete"
+    "attachmentPoll": "Enquete",
+    "encryptionHelp": "Com esta proteção ligada, só quem participa da conversa consegue ler as mensagens novas. Depois de ligar, não é possível desligar.\n\nGuarde a sua chave de recuperação. Sem ela, pode perder as mensagens antigas ao trocar de aparelho. Para criar a chave, abra \"{settings}\" e ligue \"{chatBackup}\". Guarde num lugar seguro e não envie a ninguém.\n\nConfirme os seus outros aparelhos. Abra \"{settings} > {devices}\", toque no aparelho e depois em \"{verifyStart}\".\n\nConfirme com quem está a falar. Numa conversa protegida só entre duas pessoas, feche esta ajuda e toque em \"{verifyStart}\". Comparem os emojis pessoalmente ou por videochamada.",
+    "stickersHelp": "Para criar os seus stickers, abra \"{settings} > {chat} > {customEmojisAndStickers}\".\n\nToque em \"{createSticker}\", escolha as imagens e toque em \"{saveChanges}\". Depois, pode usar os seus stickers em qualquer conversa.\n\nAlguns grupos têm stickers próprios. Para usar noutras conversas, abra o menu do grupo, toque em \"{chatDetails} > {stickers}\" e ligue \"{enableEmotesGlobally}\"."
 }

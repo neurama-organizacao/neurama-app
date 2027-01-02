@@ -2617,5 +2617,7 @@
     "attachmentFile": "Arquivo",
     "attachmentVideo": "Vídeo",
     "attachmentLocation": "Localização",
-    "attachmentPoll": "Enquete"
+    "attachmentPoll": "Enquete",
+    "encryptionHelp": "Com a criptografia ligada, só quem participa da conversa consegue ler as mensagens novas. Depois de ligar, não dá para desligar.\n\nGuarde sua chave de recuperação. Sem ela, você pode perder as mensagens antigas ao trocar de aparelho. Para criar a chave, abra \"{settings}\" e ligue \"{chatBackup}\". Guarde em um lugar seguro e não mande para ninguém.\n\nConfirme seus outros aparelhos. Abra \"{settings} > {devices}\", toque no aparelho e depois em \"{verifyStart}\".\n\nConfirme com quem você está falando. Em uma conversa criptografada entre vocês dois, feche esta ajuda e toque em \"{verifyStart}\". Comparem os emojis pessoalmente ou por chamada de vídeo.",
+    "stickersHelp": "Para criar suas figurinhas, abra \"{settings} > {chat} > {customEmojisAndStickers}\".\n\nToque em \"{createSticker}\", escolha as imagens e toque em \"{saveChanges}\". Depois, você pode usar suas figurinhas em qualquer conversa.\n\nAlguns grupos têm figurinhas próprias. Para usar em outras conversas, abra o menu do grupo, toque em \"{chatDetails} > {stickers}\" e ligue \"{enableEmotesGlobally}\"."
 }
