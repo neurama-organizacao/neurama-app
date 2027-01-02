@@ -33,26 +33,25 @@ abstract class AppConfig {
   static const String appOpenUrlScheme = 'com.imfxtech.chat';
   static const String appSsoUrlScheme = 'com.imfxtech.chat.auth';
 
-  static const String sourceCodeUrl =
-      'https://github.com/neurama-organizacao/neurama-app';
+  static const String githubRepository = 'neurama-organizacao/neurama-app';
+  static const String sourceCodeUrl = 'https://github.com/$githubRepository';
   static const String supportUrl =
-      'https://github.com/neurama-organizacao/neurama-app/issues';
+      'https://github.com/$githubRepository/issues';
   static const String changelogUrl =
-      'https://github.com/neurama-organizacao/neurama-app/blob/main/CHANGELOG.md';
+      'https://github.com/$githubRepository/blob/main/CHANGELOG.md';
 
   static const Set<String> defaultReactions = {'👍', '❤️', '😂', '😮', '😢'};
 
   static final Uri newIssueUrl = Uri(
     scheme: 'https',
     host: 'github.com',
-    path: '/neurama-organizacao/neurama-app/issues/new',
+    path: '/$githubRepository/issues/new',
   );
 
   static final Uri homeserverList = Uri(
     scheme: 'https',
     host: 'raw.githubusercontent.com',
-    path:
-        'neurama-organizacao/neurama-app/refs/heads/main/recommended_homeservers.json',
+    path: '$githubRepository/refs/heads/main/recommended_homeservers.json',
   );
 
   static final Uri crashReportEndpoint = Uri(

@@ -3,17 +3,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:convert';
-
-import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/error_report.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:universal_html/universal_html.dart' as html;
@@ -40,7 +37,7 @@ class ErrorReporter {
       debugPrintStack(stackTrace: stackTrace);
       return;
     }
-    final hash = (stackTrace ?? error).hashCode.toString();
+    final hash = errorFingerprint(error, stackTrace);
     if (AppSettings.knownErrorHashes.value.contains(hash)) return;
     AppSettings.knownErrorHashes.setItem([
       ...AppSettings.knownErrorHashes.value,
@@ -94,39 +91,29 @@ class ErrorReporter {
           ),
           AdaptiveDialogAction(
             onPressed: () async {
-              final existingIssueUrl = stackTrace == null
-                  ? null
-                  : await _searchIssue(
-                      (error.toString() + stackTrace.toString()).hashCode
-                          .toString(),
-                    );
+              final fingerprint = errorFingerprint(error, stackTrace);
+              final existingIssueUrl = await searchIssue(fingerprint);
               if (existingIssueUrl != null) {
                 launchUrl(existingIssueUrl);
                 return;
               }
               launchUrl(
-                AppConfig.newIssueUrl.resolveUri(
-                  Uri(
-                    queryParameters: {
-                      'template': 'bug_report.yml',
-                      'title':
-                          '[Error ${stackTrace.hashCode}] ${message ?? error}',
-                      'bug-description': error.toString(),
-                      'stacktrace': stackTrace?.toString(),
-                      'app-version': await PlatformInfos.getVersion(),
-                      'platform-info': kIsWeb
-                          ? html.window.navigator.userAgent
-                          : switch (defaultTargetPlatform) {
-                              TargetPlatform.android => 'Android',
-                              TargetPlatform.fuchsia => 'Other',
-                              TargetPlatform.iOS => 'iOS',
-                              TargetPlatform.linux => 'Linux',
-                              TargetPlatform.macOS => 'macOS (Self-compiled)',
-                              TargetPlatform.windows =>
-                                'Windows (Self-compiled)',
-                            },
-                    },
-                  ),
+                buildIssueUri(
+                  fingerprint: fingerprint,
+                  title: message ?? error.toString(),
+                  description: error.toString(),
+                  stackTrace: stackTrace?.toString() ?? '',
+                  appVersion: await PlatformInfos.getVersion(),
+                  platformInfo: kIsWeb
+                      ? html.window.navigator.userAgent
+                      : switch (defaultTargetPlatform) {
+                          TargetPlatform.android => 'Android',
+                          TargetPlatform.fuchsia => 'Other',
+                          TargetPlatform.iOS => 'iOS',
+                          TargetPlatform.linux => 'Linux',
+                          TargetPlatform.macOS => 'macOS (Self-compiled)',
+                          TargetPlatform.windows => 'Windows (Self-compiled)',
+                        },
                 ),
                 mode: LaunchMode.externalApplication,
               );
@@ -136,29 +123,5 @@ class ErrorReporter {
         ],
       ),
     );
-  }
-
-  Future<Uri?> _searchIssue(String hash) async {
-    final result = await http.get(
-      Uri(
-        scheme: 'https',
-        host: 'api.github.com',
-        path: '/search/issues',
-        query: 'q=repo:krille-chan/fluffychat+is:issue+$hash',
-      ),
-    );
-    try {
-      final jsonResult =
-          jsonDecode(utf8.decode(result.bodyBytes)) as Map<String, Object?>;
-      final uriString = jsonResult
-          .tryGetList<Map<String, Object?>>('items')
-          ?.firstOrNull
-          ?.tryGet<String>('html_url');
-      if (uriString == null) return null;
-      return Uri.tryParse(uriString);
-    } catch (e, s) {
-      Logs().w('Unable to search for existing issues on GitHub', e, s);
-      return null;
-    }
   }
 }
